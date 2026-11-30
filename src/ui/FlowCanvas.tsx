@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, type DragEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react'
 import {
   getNodesBounds, Background, BackgroundVariant, Controls, MiniMap, Panel, ReactFlow, useReactFlow,
   type Connection, type Edge, type IsValidConnection, type NodeChange,
@@ -79,8 +79,18 @@ export function FlowCanvas() {
     addNode(kind, { x: p.x - 95, y: p.y - 40 })
   }, [screenToFlowPosition, addNode])
 
+  // when the next step of a lesson or walkthrough loads, parts that stay glide to their new places
+  const intro = useApp((s) => s.intro)
+  const [glide, setGlide] = useState(false)
+  useEffect(() => {
+    if (intro.tick === 0 || intro.fresh) return
+    setGlide(true)
+    const t = setTimeout(() => setGlide(false), 900)
+    return () => clearTimeout(t)
+  }, [intro])
+
   return (
-    <div className="flow-wrap" onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' }} onDrop={onDrop}>
+    <div className={`flow-wrap ${glide ? 'rf-glide' : ''}`} onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' }} onDrop={onDrop}>
       <ReactFlow<SNode | NNode, SEdge>
         nodes={nodes}
         edges={edges}

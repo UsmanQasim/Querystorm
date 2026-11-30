@@ -1,5 +1,6 @@
 import { CATALOG, defaultConfig } from './catalog'
 import { DEFAULT_EDGE } from './engine'
+import { gridPos, untangle } from './grid'
 import type { GraphEdge, GraphNode, NodeConfig, NodeKind, SimEdgeData } from './types'
 
 export interface Graph {
@@ -12,11 +13,9 @@ export const uid = (p: string) => `${p}-${Date.now().toString(36)}-${(seq++).toS
 
 function builder() {
   const g: Graph = { nodes: [], edges: [] }
-  const X = 280
-  const Y = 150
   const add = (kind: NodeKind, col: number, row: number, label?: string, patch: Partial<NodeConfig> = {}, locked = false) => {
     const id = uid(kind)
-    g.nodes.push({ id, type: 'sim', position: { x: col * X, y: row * Y }, data: { kind, label: label ?? CATALOG[kind].label, config: defaultConfig(kind, patch), locked } })
+    g.nodes.push({ id, type: 'sim', position: gridPos(kind, col, row), data: { kind, label: label ?? CATALOG[kind].label, config: defaultConfig(kind, patch), locked } })
     return id
   }
   const link = (a: string, b: string, data: Partial<SimEdgeData> = {}) => {
@@ -139,5 +138,10 @@ export const TEMPLATES: Template[] = [
     },
   },
 ]
+// templates get the same overlap clean-up as lessons and problems
+for (const t of TEMPLATES) {
+  const build = t.build
+  t.build = () => untangle(build())
+}
 
 export { CHALLENGES, TOPICS, allChallenges, customChallenges, findChallenge, setCustomChallenges, type Challenge, type DesignCheck } from './challenges'

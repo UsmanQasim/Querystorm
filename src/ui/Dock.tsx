@@ -1,5 +1,5 @@
 import { useRoute } from '../route'
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Advice } from '../sim/advisor'
 import { allChallenges, findChallenge } from '../sim/scenarios'
 import { CATALOG, type Category } from '../sim/catalog'
@@ -8,6 +8,8 @@ import { PracticePanel } from './Practice'
 import { GLOBAL, getLocation } from '../sim/regions'
 import { fmtClock, fmtMoney, fmtMs, fmtNum, fmtPct } from '../format'
 import { useApp, useSim, type DockTab, type Sample } from '../store'
+import { Changes } from './Changes'
+import { describeChanges } from '../sim/diff'
 
 // ---------------------------------------------------------------- metrics strip
 function Spark({ data, color, invert }: { data: number[]; color: string; invert?: boolean }) {
@@ -463,6 +465,12 @@ function GuidePanel() {
   const ch = findChallenge(guide.challengeId)!
   const st = ch.steps[guide.step]
   const last = guide.step === ch.steps.length - 1
+  const changes = useMemo(() => describeChanges(ch.build(guide.step - 1), ch.build(guide.step)), [ch, guide.step])
+  const prev = useRef(guide.step)
+  const dir = guide.step >= prev.current ? 'fwd' : 'back'
+  useEffect(() => {
+    prev.current = guide.step
+  }, [guide.step])
   return (
     <div className="challenge">
       <div className="ch-brief guide">
@@ -474,7 +482,10 @@ function GuidePanel() {
             </li>
           ))}
         </ol>
-        <div className="step-why"><b>{st.title}.</b> {st.why}</div>
+        <div key={guide.step} className={`step-anim ${dir}`}>
+          <div className="step-why"><b>{st.title}.</b> {st.why}</div>
+          <Changes title="What changed" items={changes} />
+        </div>
         <CaseLink id={ch.id} />
         <div className="btnrow">
           <button className="btn" onClick={() => guideTo(guide.step - 1)} disabled={guide.step === 0}>Previous</button>

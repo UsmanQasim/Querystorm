@@ -11,6 +11,10 @@ function FlowEdgeView({ id, source, target, sourceX, sourceY, targetX, targetY, 
   const select = useApp((s) => s.select)
   const dim = useApp((s) => s.selection?.type === 'node' && s.selection.id !== source && s.selection.id !== target)
   const [path, lx, ly] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition })
+  // a new connection draws itself in; on a fresh board, connections fade in after their boxes
+  const intro = useApp((s) => (s.intro.addedEdges.includes(id) ? `edge-draw-${s.intro.tick % 2}` : s.intro.fresh && s.intro.added.length ? `edge-in-${s.intro.tick % 2}` : ''))
+  const minX = useApp((s) => (s.intro.fresh ? s.nodes.reduce((m, n) => Math.min(m, n.position.x), Infinity) : 0))
+  const introDelay = intro.startsWith('edge-in') && minX !== Infinity ? Math.max(0, Math.round(((sourceX - minX) / 300) * 90)) + 260 : 0
   const rps = em?.rps ?? 0
   const err = em?.errRate ?? 0
   const breakerOpen = !!data?.breaker && !cut && em?.healthy && tgtSuccess < 0.05
@@ -26,15 +30,16 @@ function FlowEdgeView({ id, source, target, sourceX, sourceY, targetX, targetY, 
   if (data?.breaker) tags.push(breakerOpen ? 'breaker open' : 'breaker')
 
   return (
-    <g className={`${cls} ${dim ? 'e-dim' : ''}`}>
+    <g className={`${cls} ${dim ? 'e-dim' : ''} ${intro.startsWith('edge-in') ? intro : ''}`} style={{ ['--intro-delay' as string]: `${introDelay}ms` }}>
       <BaseEdge id={id} path={path} style={{ stroke: 'var(--stroke)', strokeWidth: selected ? width + 1.5 : width, opacity: rps > 0 || cut ? 0.55 : 0.8, strokeDasharray: cut ? '6 6' : breakerOpen ? '4 4' : undefined, strokeLinecap: 'round' }} interactionWidth={18} />
       {rps > 0 && !cut && (
         <path d={path} className="edge-flow" style={{ animationDuration: `${dur}s` }} fill="none" />
       )}
+      {intro.startsWith('edge-draw') && <path d={path} pathLength={1} className={`edge-draw ${intro}`} fill="none" />}
       <EdgeLabelRenderer>
         <div
-          className={`elabel nodrag nopan ${cls} ${selected ? 'is-sel' : ''} ${cut ? 'is-cut' : ''} ${breakerOpen ? 'is-open' : ''} ${dim ? 'e-dim' : ''}`}
-          style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
+          className={`elabel nodrag nopan ${intro} ${cls} ${selected ? 'is-sel' : ''} ${cut ? 'is-cut' : ''} ${breakerOpen ? 'is-open' : ''} ${dim ? 'e-dim' : ''}`}
+          style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, ['--intro-delay' as string]: `${introDelay + 120}ms` }}
           onClick={(e) => {
             e.stopPropagation()
             select({ type: 'edge', id })

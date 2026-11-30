@@ -8,11 +8,13 @@ import { CATALOG, defaultConfig } from './catalog'
 import { DEFAULT_EDGE } from './engine'
 import type { Graph } from './scenarios'
 import type { GraphEdge, GraphNode, NodeConfig, NodeKind, Pattern, SimEdgeData } from './types'
-import { compileSpec, untangle } from './spec'
+import { compileSpec } from './spec'
+import { gridPos, untangle } from './grid'
 import { EXTRA_PROBLEMS } from './problems'
 import { COMPANY_SPECS } from './companies'
 import { MORE_PROBLEMS } from './problems2'
 import { NEW_PROBLEMS } from './problems3'
+import { MORE_PRACTICE } from './problems4'
 
 export interface DesignCheck {
   label: string
@@ -45,8 +47,6 @@ export interface Challenge {
 }
 
 // ------------------------------------------------------------------ staged builder
-const X = 280
-const Y = 150
 type Patch = Partial<NodeConfig> | ((step: number) => Partial<NodeConfig>)
 
 function staged(step: number) {
@@ -57,7 +57,7 @@ function staged(step: number) {
     if (step >= from) {
       const p = typeof patch === 'function' ? patch(step) : patch
       present.add(id)
-      g.nodes.push({ id, type: 'sim', position: { x: col * X, y: row * Y }, data: { kind, label: label ?? CATALOG[kind].label, config: defaultConfig(kind, p), locked } })
+      g.nodes.push({ id, type: 'sim', position: gridPos(kind, col, row), data: { kind, label: label ?? CATALOG[kind].label, config: defaultConfig(kind, p), locked } })
     }
     return id
   }
@@ -972,7 +972,7 @@ for (const c of CHALLENGES) {
   const build = c.build
   c.build = (step) => untangle(build(step))
 }
-CHALLENGES.push(...EXTRA_PROBLEMS.map(compileSpec), ...MORE_PROBLEMS.map(compileSpec), ...NEW_PROBLEMS.map(compileSpec), ...COMPANY_SPECS.map(compileSpec))
+CHALLENGES.push(...EXTRA_PROBLEMS.map(compileSpec), ...MORE_PROBLEMS.map(compileSpec), ...NEW_PROBLEMS.map(compileSpec), ...MORE_PRACTICE.map(compileSpec), ...COMPANY_SPECS.map(compileSpec))
 
 export const TOPICS = [...new Set(CHALLENGES.map((c) => c.topic))]
 

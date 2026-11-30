@@ -53,6 +53,8 @@ const p99 = (c: Ctx) => c.result.totals.p99
 const fmtK = (n: number) => `$${(n / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 })}k`
 /** the bill lesson's target, calibrated in lessons.test.ts */
 export const BILL_TARGET = 7_000
+/** the URL shortener's cost target, calibrated in lessons.test.ts */
+export const SHORTENER_TARGET = 7_500
 
 export const LESSONS: Lesson[] = [
   {
@@ -553,6 +555,312 @@ export const LESSONS: Lesson[] = [
       { title: 'What to remember', text: ['Look at cost by part and ask how each one runs: always on (reserve it), interruptible (spot), or bursty (autoscale or functions). Data transfer and managed databases are often the biggest lines, so check them before shaving compute.'] },
     ],
   },
+  // ------------------------------------------------------------------ more foundations
+  {
+    id: 'request', title: 'Follow one request', concept: 'Request path', minutes: 4, level: 'Beginner',
+    summary: 'What happens between a tap on a phone and the answer coming back, one hop at a time.',
+    outcomes: ['The usual hops a web request passes through', 'Why every hop adds time', 'Why the closest answer is the fastest'],
+    steps: [
+      {
+        title: 'One tap, six hops',
+        text: [
+          'GeoDNS turns the name into the address of the nearest entry point. The CDN answers what it can from an edge location near the user. The load balancer picks a healthy server. The API runs your code. Redis answers repeated reads from memory. Postgres is the source of truth.',
+          'Click each box to see what it is doing. The numbers on the connections show how many requests take each hop and how long it takes.',
+        ],
+        idea: 'A request is a chain of hops; its latency is the sum of the hops it takes.',
+        board: board(
+          [
+            U('u', 1, 'Users', 'city-nyc', 300000, 2, 0.95, 20), N('dns', 'dns', 1, 1, 'GeoDNS'), N('cdn', 'cdn', 2, 1, 'CDN', { hitRate: 0.3 }), N('lb', 'lb', 3, 1, 'Load Balancer'),
+            N('app', 'app', 4, 1, 'API', { instances: 12 }), N('c', 'cache', 5, 0.4, 'Redis', { hitRate: 0.6 }), N('db', 'sql', 5, 1.6, 'Postgres', { size: 'XL', multiAz: true }),
+          ],
+          [E('u', 'dns'), E('dns', 'cdn'), E('cdn', 'lb'), E('lb', 'app'), E('app', 'c', { filter: 'read' }), E('c', 'db'), E('app', 'db', { filter: 'write' })],
+        ),
+      },
+      {
+        title: 'Answer closer to the user',
+        text: [
+          'Most of these reads are the same popular pages. Every one that misses the CDN travels all the way to your region, and every one that misses Redis waits for Postgres.',
+          'Select the CDN and raise what it answers at the edge to 70%, then select Redis and raise its hit rate to 95%.',
+        ],
+        idea: 'The fastest hop is the one a request never has to take.',
+        task: {
+          prompt: 'Get the CDN to 70% or more and Redis to 95% or more, and p99 under 120 ms.',
+          done: (c) => ofKind(c, 'cdn').every((n) => n.data.config.hitRate >= 0.7) && ofKind(c, 'cache').every((n) => n.data.config.hitRate >= 0.95) && ofKind(c, 'cdn', 'cache').length >= 2 && p99(c) < 120,
+          success: 'Most requests now stop at the edge or in memory. Postgres sees a trickle, and users wait a fraction of the time.',
+        },
+      },
+      { title: 'What to remember', text: ['When something is slow, follow the request: where does it go, how long does each hop take, and which hops could be skipped? Real hit rates depend on how much of your data is popular and how long it can be stale, so you earn them, you do not set them.'] },
+    ],
+  },
+  {
+    id: 'vertical', title: 'Bigger box or more boxes?', concept: 'Scaling up vs out', minutes: 4, level: 'Beginner',
+    summary: 'You can buy a bigger server only so many times. More servers have no such ceiling, and survive losing one.',
+    outcomes: ['The difference between scaling up and scaling out', 'Why the biggest box is still a ceiling', 'Why one server is a single point of failure'],
+    steps: [
+      {
+        title: 'The biggest box we have',
+        text: ['The API already runs on one XL server, the largest size there is, and it is still past its limit. Scaling up has run out.'],
+        idea: 'Scaling up is simple until you hit the largest size, and then it stops.',
+        board: board(
+          [U('u', 1, 'Users', 'city-nyc', 120000, 2, 0.9, 6), N('lb', 'lb', 1, 1, 'Load Balancer'), N('app', 'app', 2, 1, 'API', { instances: 1, size: 'XL' }), N('db', 'nosql', 3, 1, 'Data')],
+          [E('u', 'lb'), E('lb', 'app'), E('app', 'db')],
+        ),
+      },
+      {
+        title: 'Scale out instead',
+        text: ['Select the API. Set its size to L and its instances to 6. Six L servers have more capacity than one XL, and the load balancer spreads requests across them.'],
+        idea: 'Several medium servers beat one huge one: more capacity, and no single point of failure.',
+        task: {
+          prompt: 'Run the API on several servers, under 75% busy, with 99.9% success.',
+          done: (c) => ofKind(c, 'app').every((n) => n.data.config.instances >= 2 && util(c, n) <= 0.75) && avail(c) >= 0.999,
+          success: 'Same traffic, plenty of room. Adding capacity is now a matter of changing one number.',
+        },
+      },
+      {
+        title: 'Now lose a zone',
+        text: ['Open Break it and choose Lose a zone (USE). The servers are spread across two zones, so half of them go with it. If you have enough left, nobody notices; if not, add instances until you do.'],
+        idea: 'Plan capacity so that losing a zone still leaves enough.',
+        task: {
+          prompt: 'Keep 99.9% success with a zone down.',
+          done: (c) => (c.chaos.failedAZs ?? []).length > 0 && avail(c) >= 0.999,
+          success: 'Half the servers are gone and users are still fine. With one big server, this outage would have taken everything down.',
+        },
+      },
+      { title: 'What to remember', text: ['Scale up for things that are hard to split, such as a database primary, and scale out everything you can. Keep servers stateless so any of them can take any request, and size the fleet so that losing a zone still leaves enough.'] },
+    ],
+  },
+  // ------------------------------------------------------------------ more data
+  {
+    id: 'search', title: 'Search needs its own index', concept: 'Search', minutes: 4, level: 'Intermediate',
+    summary: 'A database can find a row by its key in a millisecond. Finding every product that mentions "blue" is a different job.',
+    outcomes: ['Why text search overloads a normal database', 'What a search index does differently', 'How the index is kept up to date'],
+    steps: [
+      {
+        title: 'Search queries scan everything',
+        text: [
+          'Shoppers search the catalogue, and every search runs a "contains these words" query against Postgres. There is no key to look up, so the database reads row after row. It is past its limit, and orders, which also need the database, suffer too.',
+        ],
+        idea: 'Databases are fast at exact lookups; free-text search needs a different kind of index.',
+        board: board(
+          [U('u', 1, 'Shoppers', 'city-nyc', 300000, 1, 0.95, 8), N('lb', 'lb', 1, 1, 'Load Balancer'), N('app', 'app', 2, 1, 'Shop API', { instances: 10 }), N('db', 'sql', 3, 1, 'Postgres', { size: 'M', multiAz: true })],
+          [E('u', 'lb'), E('lb', 'app'), E('app', 'db')],
+        ),
+      },
+      {
+        title: 'Add a search cluster',
+        text: [
+          'Add a Search Cluster. Connect Shop API → Search Cluster and set that connection to Reads only. Set Shop API → Postgres to Writes only, so orders and edits still go to the database.',
+          'Each search node handles about 600 queries a second at size M, so give the cluster about 10 nodes, or turn on Autoscaling.',
+        ],
+        idea: 'An inverted index maps every word to the documents that contain it, so a search reads only matching items.',
+        task: {
+          prompt: 'Serve searches from the cluster, get Postgres under 50% busy, and keep 99.9% success.',
+          done: (c) => ofKind(c, 'search').some((n) => (c.result.nodes[n.id]?.servedRps ?? 0) > 0) && ofKind(c, 'sql').every((n) => util(c, n) < 0.5) && avail(c) >= 0.999,
+          success: 'Searches are answered from the index, and the database only handles orders and changes.',
+        },
+      },
+      { title: 'What to remember', text: ['The database stays the source of truth; the search index is a copy built for searching. Something has to keep it up to date: usually a change stream from the database, or the app writing to both. Expect the index to lag a second or two behind, and say so where it matters.'] },
+    ],
+  },
+  // ------------------------------------------------------------------ more reliability
+  {
+    id: 'ratelimit', title: 'Rate limits protect everyone', concept: 'Rate limiting', minutes: 4, level: 'Intermediate',
+    summary: 'One greedy client can use up capacity meant for everyone else, unless each client gets a budget.',
+    outcomes: ['How one client can starve the rest', 'What a rate limiter does', 'Why limits are per client, not global'],
+    steps: [
+      {
+        title: 'A scraper moves in',
+        text: [
+          'Real shoppers send about 1,700 requests a second. A scraper is sending 12,000 more, all to the same API. The servers cannot tell them apart, so they drop requests from both, and real shoppers see errors.',
+          'Look at Succeeding on the Shoppers box.',
+        ],
+        idea: 'Without limits, the loudest client decides who gets served.',
+        board: board(
+          [U('u', 0.4, 'Shoppers', 'city-nyc', 100000, 1, 0.9, 6), U('bot', 1.6, 'Scraper bots', 'us-west-2', 2000, 360, 1, 2), N('lb', 'lb', 1, 1, 'Load Balancer'), N('app', 'app', 2, 1, 'Shop API', { instances: 6 }), N('db', 'nosql', 3, 1, 'Catalogue')],
+          [E('u', 'lb'), E('bot', 'lb'), E('lb', 'app'), E('app', 'db')],
+        ),
+      },
+      {
+        title: 'Give the scraper a budget',
+        text: [
+          'Add a Rate Limiter. Connect Scraper bots → Rate Limiter → Load Balancer, delete the direct connection from the bots, and set the limiter\'s limit to 500 requests a second.',
+          'A real limiter counts requests per API key or IP address, so every client gets its own budget. Here the scraper has its own path so you can see its budget at work.',
+        ],
+        idea: 'A rate limiter answers "too many requests" quickly and cheaply, before the work reaches your servers.',
+        task: {
+          prompt: 'Get Shoppers back to 99.9% succeeding while the scraper is limited.',
+          done: (c) => ofKind(c, 'ratelimiter').length > 0 && (() => {
+            const u = c.nodes.find((n) => n.data.kind === 'client' && n.data.label === 'Shoppers')
+            return !!u && (c.result.nodes[u.id]?.success ?? 0) >= 0.999
+          })(),
+          success: 'The scraper gets its 500 a second and a polite "429 Too Many Requests" for the rest. Shoppers no longer notice it.',
+        },
+      },
+      { title: 'What to remember', text: ['Limit per client (API key, user or IP), close to the edge, and tell clients when to try again (the Retry-After header). Pair limits with autoscaling: limits stop abuse, autoscaling handles honest growth.'] },
+    ],
+  },
+  // ------------------------------------------------------------------ more async
+  {
+    id: 'streams', title: 'Count with a stream', concept: 'Stream processing', minutes: 5, level: 'Intermediate',
+    summary: 'Thirty thousand clicks a second do not need thirty thousand database writes. They need a running total.',
+    outcomes: ['Why one write per event overloads a database', 'What an event stream and a stream processor do', 'How partitions (shards) set a stream\'s capacity'],
+    steps: [
+      {
+        title: 'One row update per click',
+        text: [
+          'Every click on an ad updates a counter row in Postgres: about 30,000 writes a second. Even the biggest database cannot take that, so clicks are lost and advertisers are billed wrongly.',
+        ],
+        idea: 'Writing every event straight to a database ties your peak to the database\'s write limit.',
+        board: board(
+          [U('u', 1, 'Ad viewers', 'city-nyc', 600000, 3, 0, 1), N('lb', 'lb', 1, 1, 'Load Balancer'), N('app', 'app', 2, 1, 'Click API', { instances: 50 }), N('db', 'sql', 3, 1, 'Counters', { size: 'XL', multiAz: true })],
+          [E('u', 'lb'), E('lb', 'app'), E('app', 'db')],
+        ),
+      },
+      {
+        title: 'Stream, aggregate, write totals',
+        text: [
+          'Add an Event Stream and a Stream Processor. Connect Click API → Event Stream → Stream Processor → Counters, and delete Click API → Counters.',
+          'A stream takes about 1,000 events a second per shard, so set its Shards to 40. Give the processor 10 processing units. It adds up clicks per ad and writes one total every second.',
+        ],
+        idea: 'A stream processor turns a flood of events into a trickle of totals.',
+        task: {
+          prompt: 'Get Counters under 50% busy with every click counted (99.9% success).',
+          done: (c) => ofKind(c, 'streamproc').length > 0 && ofKind(c, 'sql').every((n) => util(c, n) < 0.5) && avail(c) >= 0.999,
+          success: 'The database now gets one write per ad per second instead of one per click, and the raw events are kept in the stream to replay if a total is ever wrong.',
+        },
+      },
+      { title: 'What to remember', text: ['Streams keep events in order per shard and let several consumers read them at their own pace: one for totals, one for fraud checks, one to archive. Choose the shard key carefully (ad ID here) so related events stay together, and size shards for the peak.'] },
+    ],
+  },
+  // ------------------------------------------------------------------ whole systems
+  {
+    id: 'build-shortener', title: 'Build a URL shortener', concept: 'Whole system', minutes: 12, level: 'Intermediate',
+    summary: 'From one server to a design that is fast, survives a zone outage and costs what it should, in five moves.',
+    outcomes: ['How to grow a design one bottleneck at a time', 'Where caching pays off in a read-heavy system', 'How to check resilience and cost before calling it done'],
+    steps: [
+      {
+        title: 'The brief',
+        text: [
+          'People click short links: about 20,000 redirects a second at peak, and almost no new links. Every redirect looks up one code and returns one URL.',
+          'Right now it is one server and one database. Almost everything fails. You will fix it one bottleneck at a time.',
+        ],
+        idea: 'Read-heavy, tiny records, simple lookups: this design is all about the read path.',
+        board: board(
+          [U('u', 1, 'People clicking links', 'city-nyc', 600000, 2, 0.99, 1), N('app', 'app', 1, 1, 'Redirect API', { instances: 1 }), N('db', 'sql', 2, 1, 'Links DB', { size: 'L' })],
+          [E('u', 'app'), E('app', 'db')],
+        ),
+      },
+      {
+        title: '1. More servers',
+        text: ['Add a Load Balancer between the users and the API (Users → Load Balancer → Redirect API), and give the API enough servers, or turn on Autoscaling with a high enough maximum.'],
+        idea: 'Fix the first bottleneck; the next one will show itself.',
+        task: {
+          prompt: 'Get the API under 75% busy behind a load balancer.',
+          done: (c) => ofKind(c, 'lb', 'gateway').length > 0 && ofKind(c, 'app').every((n) => util(c, n) <= 0.75) && !c.edges.some((e) => c.nodes.find((n) => n.id === e.source)?.data.kind === 'client' && c.nodes.find((n) => n.id === e.target)?.data.kind === 'app'),
+          success: 'The servers are fine now, but look at the database: it is the next bottleneck.',
+        },
+      },
+      {
+        title: '2. Cache the hot links',
+        text: ['A few popular links get most of the clicks. Add a Redis cache: Redirect API → Redis (Reads only) → Links DB, and set Redirect API → Links DB to Writes only.'],
+        idea: 'In a read-heavy system, the cache is where most of the work happens.',
+        task: {
+          prompt: 'Get the database under 60% busy with 99.9% success.',
+          done: (c) => ofKind(c, 'cache').length > 0 && ofKind(c, 'sql').every((n) => util(c, n) < 0.6) && avail(c) >= 0.999,
+          success: 'Most redirects never reach the database now. Time to see what happens when something breaks.',
+        },
+      },
+      {
+        title: '3. Lose a zone',
+        text: ['Open Break it and choose Lose a zone. See which part takes everything down with it.'],
+        task: { prompt: 'Take a zone offline.', done: (c) => (c.chaos.failedAZs ?? []).length > 0, success: 'The database had only one copy, in the zone that just went away.' },
+      },
+      {
+        title: '4. Survive it',
+        text: ['Keep the zone down. Turn on Multi-AZ for the database. Check that the API still has enough servers with half of them gone, and add some if not.'],
+        idea: 'Every part needs an answer to "what if this disappears?"',
+        task: {
+          prompt: 'Get back to 99.9% success with the zone still down.',
+          done: (c) => (c.chaos.failedAZs ?? []).length > 0 && avail(c) >= 0.999,
+          success: 'A zone outage is now a non-event. Bring the zone back (Break it → Fix everything) for the last step.',
+        },
+      },
+      {
+        title: '5. Pay the right price',
+        text: [
+          'With the zone back, look at Per month. The servers and the database run all day at a steady load, so reserve them (Pricing → Reserved). ARM instances save a little more.',
+        ],
+        idea: 'Correct first, resilient second, cheap third.',
+        task: {
+          prompt: `Fix everything, then get the bill under ${fmtK(SHORTENER_TARGET)} a month with 99.9% success.`,
+          done: (c) => (c.chaos.failedAZs ?? []).length === 0 && c.chaos.failedRegions.length === 0 && c.result.totals.monthlyCost < SHORTENER_TARGET && avail(c) >= 0.999,
+          success: 'Fast, resilient and priced for how it runs. That is a design you could defend in an interview.',
+        },
+      },
+      { title: 'What to remember', text: ['You followed the order every good design review follows: make it work, find the bottleneck, fix it, break it on purpose, then make it cheaper. The Library has this problem (and 100 more) with targets to beat, if you want to try it without the hints.'] },
+    ],
+  },
+  {
+    id: 'build-photos', title: 'Build a photo-sharing app', concept: 'Whole system', minutes: 14, level: 'Advanced',
+    summary: 'Big files, a busy feed and slow background work: the shape of most consumer apps.',
+    outcomes: ['How to split heavy bytes from light requests', 'When work should move to the background', 'How the pieces fit in a real product'],
+    steps: [
+      {
+        title: 'The brief',
+        text: [
+          'People scroll a feed of photos and upload new ones. Photos are big (about 300 KB each), the feed is read far more than it is written, and every upload needs thumbnails made.',
+          'Today every byte goes through the API servers, and uploads wait while thumbnails are made. It is slow and very expensive.',
+        ],
+        idea: 'Separate the heavy bytes from the light, personal requests.',
+        board: board(
+          [
+            U('u', 1, 'People scrolling', 'city-nyc', 400000, 2, 0.95, 300), N('lb', 'lb', 1, 1, 'Load Balancer'), N('app', 'app', 2, 1, 'Feed API', { autoscale: true, instances: 20, minInstances: 20, maxInstances: 120 }),
+            N('db', 'sql', 3, 0.3, 'Posts DB', { size: 'XL' }), N('s3', 'storage', 3, 1.7, 'Photos'), N('th', 'app', 4, 1.7, 'Thumbnailer', { instances: 6, latencyMs: 400 }),
+          ],
+          [E('u', 'lb'), E('lb', 'app'), E('app', 'db'), E('app', 's3', { filter: 'read' }), E('app', 'th', { filter: 'write' })],
+        ),
+      },
+      {
+        title: '1. Photos from the edge',
+        text: ['Add a CDN between the users and the load balancer: Users → CDN → Load Balancer, and delete Users → Load Balancer. Set what the CDN answers at the edge to 80%: photos never change once uploaded, so they cache perfectly.'],
+        idea: 'Content that never changes is the easiest thing in the world to cache.',
+        task: {
+          prompt: 'Serve users through a CDN and get the bill under $300k a month.',
+          done: (c) => ofKind(c, 'cdn').length > 0 && c.result.totals.monthlyCost < 300_000 && avail(c) >= 0.99,
+          success: 'Most photo bytes now leave from edge locations near users, priced far below sending them from your servers.',
+        },
+      },
+      {
+        title: '2. Thumbnails in the background',
+        text: ['Uploads wait about half a second for thumbnails. Add a Message Queue: Feed API → Queue (Writes only) → Thumbnailer, and delete Feed API → Thumbnailer.'],
+        idea: 'Do the slow part after you have said "got it".',
+        task: {
+          prompt: 'Make thumbnails from a queue and get p99 under 250 ms.',
+          done: (c) => ofKind(c, 'queue', 'stream').length > 0 && !c.edges.some((e) => e.source === c.nodes.find((n) => n.data.label === 'Feed API')?.id && e.target === c.nodes.find((n) => n.data.label === 'Thumbnailer')?.id) && p99(c) < 250 && avail(c) >= 0.99,
+          success: 'The upload returns at once; the thumbnails appear a moment later.',
+        },
+      },
+      {
+        title: '3. Cache the feed',
+        text: ['The posts database answers the same feed queries again and again. Add Redis: Feed API → Redis (Reads only) → Posts DB, and set Feed API → Posts DB to Writes only.'],
+        task: {
+          prompt: 'Get the posts database under 50% busy with 99.9% success.',
+          done: (c) => ofKind(c, 'cache').length > 0 && ofKind(c, 'sql').every((n) => util(c, n) < 0.5) && avail(c) >= 0.999,
+          success: 'Reads come from memory, and the database has room for growth.',
+        },
+      },
+      {
+        title: '4. Survive a zone',
+        text: ['Open Break it, lose a zone, and keep 99.9% success. Whatever has only one copy needs another: the database needs Multi-AZ.'],
+        task: {
+          prompt: 'Keep 99.9% success with a zone down.',
+          done: (c) => (c.chaos.failedAZs ?? []).length > 0 && avail(c) >= 0.999,
+          success: 'You have built the core of Instagram\'s early design: CDN for photos, a cache for the feed, background work for thumbnails, and nothing that a single zone can take down.',
+        },
+      },
+      { title: 'What to remember', text: ['Most consumer apps have this shape. Heavy bytes go through object storage and a CDN, light personal requests go through your API and a cache, and slow work goes onto queues. The Instagram case study in the Library shows how the real one grew.'] },
+    ],
+  },
 ]
 
 // ---------------------------------------------------------------- course structure
@@ -607,11 +915,12 @@ for (const l of LESSONS) {
 }
 
 export const MODULES: Module[] = [
-  { id: 'foundations', title: 'Foundations', color: '--cat-traffic', lessons: ['latency', 'scaling', 'estimates'] },
-  { id: 'data', title: 'Data', color: '--cat-data', lessons: ['caching', 'replicas', 'sharding', 'consistency'] },
-  { id: 'reliability', title: 'Reliability', color: '--cat-messaging', lessons: ['replication', 'region', 'slowdeps', 'retries'] },
-  { id: 'async', title: 'Async and edge', color: '--cat-edge', lessons: ['queues', 'fanout', 'cdn'] },
+  { id: 'foundations', title: 'Foundations', color: '--cat-traffic', lessons: ['request', 'latency', 'scaling', 'vertical', 'estimates'] },
+  { id: 'data', title: 'Data', color: '--cat-data', lessons: ['caching', 'replicas', 'sharding', 'search', 'consistency'] },
+  { id: 'reliability', title: 'Reliability', color: '--cat-messaging', lessons: ['replication', 'region', 'slowdeps', 'retries', 'ratelimit'] },
+  { id: 'async', title: 'Async and edge', color: '--cat-edge', lessons: ['queues', 'fanout', 'streams', 'cdn'] },
   { id: 'cost', title: 'Compute and cost', color: '--cat-compute', lessons: ['functions', 'daycost', 'bill'] },
+  { id: 'systems', title: 'Whole systems', color: '--cat-ai', lessons: ['build-shortener', 'build-photos'] },
 ]
 
 export const lessonModule = (id: string) => MODULES.find((m) => m.lessons.includes(id))

@@ -8,7 +8,16 @@ import { KindIcon } from './Icon'
 
 const NO_UTIL = ['lb', 'gateway', 'waf', 'queue', 'pubsub', 'dns', 'cdn', 'edgefn', 'auth']
 
-function FlowNodeView({ id, data, selected }: NodeProps<SNode>) {
+function FlowNodeView({ id, data, selected, positionAbsoluteX }: NodeProps<SNode>) {
+  // entrance animation: which arrival this node is part of, and how late in the build-up
+  const intro = useApp((s) => {
+    const i = s.intro
+    if (i.added.includes(id)) return i.fresh ? `intro-new-${i.tick % 2}` : `intro-new-${i.tick % 2} intro-step`
+    if (i.changed.includes(id)) return `intro-chg-${i.tick % 2}`
+    return ''
+  })
+  const minX = useApp((s) => (s.intro.fresh ? s.nodes.reduce((m, n) => Math.min(m, n.position.x), Infinity) : 0))
+  const introDelay = intro && minX !== Infinity ? Math.max(0, Math.round(((positionAbsoluteX - minX) / 300) * 90)) : 0
   const m = useSim((s) => s.result?.nodes[id])
   const failed = useApp((s) => s.chaos.failedNodes.includes(id) || (data.config.region !== 'global' && data.kind !== 'client' && s.chaos.failedRegions.includes(data.config.region)))
   const provider = useApp((s) => s.provider)
@@ -27,8 +36,9 @@ function FlowNodeView({ id, data, selected }: NodeProps<SNode>) {
 
   return (
     <div
-      className={`fnode ${selected ? 'is-sel' : ''} ${linked === 'linked' ? 'is-linked' : ''} ${linked === 'dim' ? 'is-dim' : ''} ${failed ? 'is-failed' : ''} ${u > 1 && !failed ? 'is-hot' : ''}`}
-      style={catVars(data.kind)}
+      data-kind={data.kind}
+      className={`fnode ${intro} ${selected ? 'is-sel' : ''} ${linked === 'linked' ? 'is-linked' : ''} ${linked === 'dim' ? 'is-dim' : ''} ${failed ? 'is-failed' : ''} ${u > 1 && !failed ? 'is-hot' : ''}`}
+      style={{ ...catVars(data.kind), ['--intro-delay' as string]: `${introDelay}ms` }}
     >
       {!isClient && <Handle type="target" position={Position.Left} className="port port-in" />}
       <div className="fnode-head">

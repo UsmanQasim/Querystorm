@@ -13,7 +13,7 @@ async function audit(page: import('@playwright/test').Page) {
 
 for (const theme of ['light', 'dark'] as const) {
   test(`no serious accessibility problems, ${theme} theme`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: theme })
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
     await openApp(page)
     await loadTemplate(page, 'Classic 3-tier')
     if (theme === 'dark' && (await page.locator('html[data-theme=light]').count())) {
@@ -33,7 +33,7 @@ test('welcome dialog is accessible', async ({ page }) => {
 
 for (const theme of ['light', 'dark'] as const) {
   test(`the library, a case study, the course and the challenge editor are accessible, ${theme} theme`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: theme })
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
     await openApp(page, { hash: '#/library' })
     if (theme === 'dark') await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
     await expect(page.locator('.case-card').first()).toBeVisible()

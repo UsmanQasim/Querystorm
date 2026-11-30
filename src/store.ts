@@ -6,6 +6,7 @@ import {
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string'
 import type { Advice, Fix } from './sim/advisor'
 import { CATALOG, defaultConfig } from './sim/catalog'
+import { COL_W, nodeHeight } from './sim/grid'
 import { DEFAULT_EDGE, runDay, type DayReport } from './sim/engine'
 import { findLimit, steadyState, type LimitReport } from './sim/analysis'
 import { TEMPLATES, findChallenge, setCustomChallenges, uid, type Graph } from './sim/scenarios'
@@ -116,6 +117,10 @@ interface AppState {
   submitOpen: boolean
   setSubmitOpen: (o: boolean) => void
   lesson: { id: string; step: number } | null
+  /** the board and chaos as a lesson step began, to show the learner what they changed */
+  stepBase: { nodes: SNode[]; edges: SEdge[]; chaos: Chaos } | null
+  /** what arrived with the last board load, for the entrance animations */
+  intro: { tick: number; added: string[]; changed: string[]; addedEdges: string[]; fresh: boolean }
   /** whose board is on the canvas: the simulator's own design (saved) or a lesson's (never saved over it) */
   boardOwner: 'lab' | 'lesson'
   /** put the simulator's saved design back after a lesson borrowed the board */
@@ -250,6 +255,8 @@ export const useApp = create<AppState>((set, get) => ({
   submitOpen: false,
   setSubmitOpen: (o) => set({ submitOpen: o }),
   lesson: null,
+  stepBase: null,
+  intro: { tick: 0, added: [], changed: [], addedEdges: [], fresh: true },
   boardOwner: 'lab',
   restoreLab: () => {
     if (get().boardOwner === 'lab') return
@@ -265,6 +272,7 @@ export const useApp = create<AppState>((set, get) => ({
     set({ boardOwner: 'lesson' })
     get().loadGraph(l.steps[0].board!(), { title: `Lesson: ${l.title}`, owner: 'lesson' })
     set((s) => ({ lesson: { id, step: 0 }, bank: { ...s.bank, open: false }, view: '2d', playing: true, past: [], future: [] }))
+    set((s) => ({ stepBase: { nodes: s.nodes, edges: s.edges, chaos: s.chaos } }))
   },
   lessonTo: (step) => {
     const cur = get().lesson
@@ -273,7 +281,7 @@ export const useApp = create<AppState>((set, get) => ({
     const st = Math.max(0, Math.min(l.steps.length - 1, step))
     const b = l.steps[st].board
     if (b && st !== cur.step) get().loadGraph(b(), { title: `Lesson: ${l.title}`, keepDock: true, owner: 'lesson' })
-    set({ lesson: { id: cur.id, step: st } })
+    set((s) => ({ lesson: { id: cur.id, step: st }, stepBase: st !== cur.step ? { nodes: s.nodes, edges: s.edges, chaos: s.chaos } : s.stepBase }))
   },
   exitLesson: () => set({ lesson: null }),
   nodes: [],
@@ -406,8 +414,8 @@ export const useApp = create<AppState>((set, get) => ({
     const id = uid(kind)
     let position = pos
     if (!position) {
-      const maxX = s.nodes.reduce((m, n) => Math.max(m, n.position.x), -280)
-      position = { x: maxX + 280, y: 150 }
+      const maxX = s.nodes.reduce((m, n) => Math.max(m, n.position.x), -COL_W)
+      position = { x: maxX + COL_W, y: 150 }
     }
     const cfg = defaultConfig(kind)
     // new infra defaults to the region used most in the graph
@@ -471,7 +479,21 @@ export const useApp = create<AppState>((set, get) => ({
     const s = get()
     // anything but a lesson becomes the simulator's design
     if (owner === 'lab' && s.boardOwner === 'lesson') set({ lesson: null, boardOwner: 'lab', past: [], future: [] })
+    // entrance animations: a board that shares parts with the last one (the next step of a
+    // lesson or walkthrough) animates only what is new; a fresh board builds up column by column
+    const prevNodes = new Map(s.nodes.map((n) => [n.id, n]))
+    const prevEdges = new Set(s.edges.map((e) => e.id))
+    const shared = g.nodes.filter((n) => prevNodes.has(n.id)).length
+    const fresh = shared === 0 || title !== s.title
+    const intro = {
+      tick: s.intro.tick + 1,
+      fresh,
+      added: g.nodes.filter((n) => !prevNodes.has(n.id)).map((n) => n.id),
+      changed: fresh ? [] : g.nodes.filter((n) => prevNodes.has(n.id) && JSON.stringify(prevNodes.get(n.id)!.data.config) !== JSON.stringify(n.data.config)).map((n) => n.id),
+      addedEdges: fresh ? [] : g.edges.filter((e) => !prevEdges.has(e.id)).map((e) => e.id),
+    }
     set({
+      intro,
       notes,
       guide: keepGuide ? s.guide : null,
       past: s.nodes.length && owner === s.boardOwner ? [...s.past.slice(-79), snap(s)] : [],
@@ -738,12 +760,19 @@ export const useApp = create<AppState>((set, get) => ({
       cols.get(r)!.push(n)
     })
     const pos = new Map<string, { x: number; y: number }>()
+    // each column is a stack centred on the same line, so a chain of single boxes runs straight
+    const GAP = 36
     cols.forEach((list, r) => {
       list.sort((a, b) => a.position.y - b.position.y)
-      const h = (list.length - 1) * 165
-      list.forEach((n, i) => pos.set(n.id, { x: r * 280, y: i * 165 - h / 2 }))
+      const hs = list.map((n) => n.measured?.height ?? nodeHeight(n.data.kind))
+      const total = hs.reduce((a, b) => a + b, 0) + GAP * (list.length - 1)
+      let y = -total / 2
+      list.forEach((n, i) => {
+        pos.set(n.id, { x: r * COL_W, y: Math.round(y) })
+        y += hs[i] + GAP
+      })
     })
-    set({ nodes: s.nodes.map((n) => ({ ...n, position: pos.get(n.id) ?? n.position })), fitTick: s.fitTick + 1 })
+    set({ nodes: s.nodes.map((n) => ({ ...n, position: pos.get(n.id) ?? n.position })), fitTick: s.fitTick + 1, intro: { tick: s.intro.tick + 1, added: [], changed: [], addedEdges: [], fresh: false } })
   },
   setQuickAdd: (quickAddOpen) => set({ quickAddOpen }),
   addNote: (pos) => {

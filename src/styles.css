@@ -1534,3 +1534,89 @@ body { accent-color: #5f8f3e; }
   .mini-scroll { overflow-x: auto; margin: 0 -2px; padding-bottom: 4px; }
   .mini-scroll .mini-board { min-width: 600px; max-width: none !important; }
 }
+
+/* ---------------------------------------------------------------- blocks: boxes sit on a coloured slab, like tiles on a table */
+.fnode {
+  --slab: color-mix(in srgb, var(--cat, var(--well)) 72%, var(--outline) 28%);
+  box-shadow: 0 5px 0 var(--slab), 0 5px 0 1.5px var(--outline), 0 12px 18px -10px rgba(43, 37, 31, 0.35);
+}
+.fnode:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--slab), 0 7px 0 1.5px var(--outline), 0 16px 22px -12px rgba(43, 37, 31, 0.4); }
+:root[data-theme='dark'] .fnode { --slab: color-mix(in srgb, var(--cat, var(--well)) 45%, #0b0a08); box-shadow: 0 5px 0 var(--slab), 0 5px 0 1.5px #0b0a08; }
+:root[data-theme='dark'] .fnode:hover { box-shadow: 0 7px 0 var(--slab), 0 7px 0 1.5px #0b0a08; }
+.fnode.is-sel { box-shadow: 0 0 0 3px var(--blue-soft), 0 5px 0 var(--slab), 0 5px 0 1.5px var(--blue); }
+.fnode.is-hot, .fnode.is-failed { --slab: color-mix(in srgb, var(--red) 55%, var(--outline)); }
+
+/* ---------------------------------------------------------------- entrances: new boards build up, new parts pop in */
+@keyframes node-pop-0 { 0% { opacity: 0; transform: translateY(18px) scale(0.9); } 60% { opacity: 1; transform: translateY(-4px) scale(1.02); } 100% { opacity: 1; transform: none; } }
+@keyframes node-pop-1 { 0% { opacity: 0; transform: translateY(18px) scale(0.9); } 60% { opacity: 1; transform: translateY(-4px) scale(1.02); } 100% { opacity: 1; transform: none; } }
+.fnode.intro-new-0 { animation: node-pop-0 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--intro-delay, 0ms); }
+.fnode.intro-new-1 { animation: node-pop-1 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--intro-delay, 0ms); }
+/* a part that arrived with this step: a ring ripples out and a "new" tag shows for a moment */
+@keyframes ring-out { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes tag-life { 0%, 8% { opacity: 0; transform: translateY(4px); } 15%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.fnode.intro-step::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 16px; border: 2.5px solid var(--green); pointer-events: none;
+  animation: ring-out 1.1s ease-out 0.35s 2 both;
+}
+.fnode.intro-step::before {
+  content: 'new'; position: absolute; top: -11px; right: 12px; z-index: 2; font: 700 10.5px var(--font-ui); letter-spacing: 0.04em; text-transform: uppercase;
+  background: var(--green); color: #fff; border: 1.5px solid var(--outline); border-radius: 999px; padding: 1px 7px; pointer-events: none;
+  animation: tag-life 3.2s ease both;
+}
+/* a part whose settings changed with this step */
+@keyframes chg-0 { 0%, 100% { box-shadow: 0 5px 0 var(--slab), 0 5px 0 1.5px var(--outline); } 30% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--amber) 55%, transparent), 0 5px 0 var(--slab), 0 5px 0 1.5px var(--outline); } }
+@keyframes chg-1 { 0%, 100% { box-shadow: 0 5px 0 var(--slab), 0 5px 0 1.5px var(--outline); } 30% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--amber) 55%, transparent), 0 5px 0 var(--slab), 0 5px 0 1.5px var(--outline); } }
+.fnode.intro-chg-0 { animation: chg-0 0.9s ease 0.3s 2; }
+.fnode.intro-chg-1 { animation: chg-1 0.9s ease 0.3s 2; }
+/* connections */
+@keyframes edge-draw-k { from { stroke-dashoffset: 1; opacity: 1; } 70% { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: 0; opacity: 0; } }
+.edge-draw { stroke: var(--green); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; pointer-events: none; animation: edge-draw-k 1.3s ease-out 0.25s both; }
+.edge-draw-1 { animation-name: edge-draw-k; }
+@keyframes fade-in-0 { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-in-1 { from { opacity: 0; } to { opacity: 1; } }
+.edge-in-0 { animation: fade-in-0 0.45s ease both; animation-delay: var(--intro-delay, 0ms); }
+.edge-in-1 { animation: fade-in-1 0.45s ease both; animation-delay: var(--intro-delay, 0ms); }
+.elabel.edge-draw-0, .elabel.edge-draw-1 { animation: fade-in-0 0.4s ease 0.9s both; }
+/* parts that stay glide to their new places when the next step loads */
+.rf-glide .react-flow__node { transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.rf-glide .react-flow__edge path { transition: d 0.65s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* ---------------------------------------------------------------- step changes */
+@keyframes step-fwd { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+@keyframes step-back { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
+.step-anim { display: flex; flex-direction: column; }
+.step-anim.fwd > * { animation: step-fwd 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.step-anim.back > * { animation: step-back 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.step-anim > *:nth-child(2) { animation-delay: 0.05s; }
+.step-anim > *:nth-child(3) { animation-delay: 0.1s; }
+.step-anim > *:nth-child(4) { animation-delay: 0.15s; }
+.step-anim > *:nth-child(5) { animation-delay: 0.2s; }
+.step-anim > *:nth-child(n + 6) { animation-delay: 0.25s; }
+/* the stepper's line fills up to the current step */
+.stepper ol::after {
+  content: ''; position: absolute; left: 14px; top: 14px; height: 2.5px; margin-top: -0.5px; border-radius: 2px; background: var(--outline);
+  width: calc((100% - 28px) * var(--p, 0)); transition: width 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stepper ol > li { z-index: 1; }
+@keyframes dot-pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.18); } 100% { transform: none; } }
+.stepper li.on .stepper-dot { animation: dot-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* what changed */
+.changes { margin: 2px 0 10px; }
+.changes b { display: block; font: 700 11px var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+.changes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.changes li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; align-items: start; font-size: 13px; line-height: 1.4; }
+.changes .sg { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--outline); font: 700 11px var(--font-ui); }
+.changes .sg-add { background: var(--green-soft); color: var(--green); }
+.changes .sg-del { background: var(--red-soft); color: var(--red); }
+.changes .sg-chg { background: var(--amber-soft); color: var(--amber); }
+.changes .sg-brk { background: var(--red-soft); color: var(--red); }
+@keyframes li-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.changes li { animation: li-in 0.35s ease both; }
+.changes li:nth-child(2) { animation-delay: 0.06s; } .changes li:nth-child(3) { animation-delay: 0.12s; } .changes li:nth-child(4) { animation-delay: 0.18s; }
+.changes li:nth-child(5) { animation-delay: 0.24s; } .changes li:nth-child(n + 6) { animation-delay: 0.3s; }
+
+/* lesson board: 2D board or the 3D model */
+.lesson-canvas { position: relative; }
+.lesson-view { position: absolute; top: 12px; right: 12px; z-index: 6; }
+.lesson-canvas .scene-wrap { position: absolute; inset: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

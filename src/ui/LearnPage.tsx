@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { LESSONS, LESSON_ORDER, MODULES, lessonModule, type Lesson } from '../learn'
 import { useRoute } from '../route'
 import { useApp, useSim } from '../store'
@@ -6,6 +6,11 @@ import { fmtClock, fmtMoney, fmtMs, fmtNum, fmtPct } from '../format'
 import { LOCATIONS } from '../sim/regions'
 import { FlowCanvas } from './FlowCanvas'
 import { Inspector } from './Inspector'
+import { Changes } from './Changes'
+import { describeChanges } from '../sim/diff'
+import type { Graph } from '../sim/scenarios'
+
+const Scene3D = lazy(() => import('./Scene3D').then((m) => ({ default: m.Scene3D })))
 
 const DONE_KEY = 'querystorm:lessons'
 const loadDone = () => {
@@ -142,6 +147,7 @@ function LessonStage({ lesson, step, onCourse }: { lesson: Lesson; step: number;
   const lessonTo = useApp((s) => s.lessonTo)
   const selection = useApp((s) => s.selection)
   const select = useApp((s) => s.select)
+  const [view, setView] = useState<'2d' | '3d'>('2d')
   return (
     <section className="lesson-stage">
       <header className="lesson-head">
@@ -164,7 +170,17 @@ function LessonStage({ lesson, step, onCourse }: { lesson: Lesson; step: number;
       <div className="lesson-board">
         <BoardBar />
         <div className="lesson-canvas">
-          <FlowCanvas />
+          <div className="seg lesson-view" role="group" aria-label="Board view">
+            <button className={view === '2d' ? 'on' : ''} aria-pressed={view === '2d'} onClick={() => setView('2d')}>Board</button>
+            <button className={view === '3d' ? 'on' : ''} aria-pressed={view === '3d'} onClick={() => setView('3d')}>3D</button>
+          </div>
+          {view === '2d' ? (
+            <FlowCanvas />
+          ) : (
+            <Suspense fallback={<div className="pane-loading">Loading the 3D model…</div>}>
+              <Scene3D />
+            </Suspense>
+          )}
           {selection && (
             <div className="lesson-insp" role="region" aria-label="Details of the selected part">
               <button className="iconbtn lesson-insp-close" onClick={() => select(null)} aria-label="Close details">✕</button>
@@ -178,7 +194,7 @@ function LessonStage({ lesson, step, onCourse }: { lesson: Lesson; step: number;
           <b>In this lesson</b>
           <span className="muted">Step {step + 1} of {lesson.steps.length}</span>
         </div>
-        <ol>
+        <ol style={{ ['--p' as string]: lesson.steps.length > 1 ? step / (lesson.steps.length - 1) : 0 }}>
           {lesson.steps.map((s, i) => (
             <li key={s.title} className={`${i < step ? 'past' : ''} ${i === step ? 'on' : ''}`}>
               <button onClick={() => lessonTo(i)} aria-current={i === step ? 'step' : undefined}>
@@ -301,6 +317,23 @@ function StepPanel({ lesson, step, done, onFinish }: { lesson: Lesson; step: num
     if (last && skipped.length === 0) onFinish(lesson.id)
   }, [last, skipped.length, lesson.id, onFinish])
   const kind = st.task ? (ok ? 'Done' : 'Your turn') : step === 0 ? 'The problem' : last ? 'Recap' : 'Explain'
+  // slide forward or back, depending on which way the learner moved
+  const prevStep = useRef(step)
+  const dir = step >= prevStep.current ? 'fwd' : 'back'
+  useEffect(() => {
+    prevStep.current = step
+  }, [step])
+  // what the learner has changed since this step began (only shown on task steps), or what a new board brought
+  const stepBase = useApp((s) => s.stepBase)
+  const changes = useMemo(() => {
+    if (st.task) return stepBase ? describeChanges(stepBase, { nodes, edges, chaos }) : []
+    if (step > 0 && st.board) {
+      let prev: Graph | null = null
+      for (let i = step - 1; i >= 0 && !prev; i--) if (lesson.steps[i].board) prev = lesson.steps[i].board!()
+      return prev ? describeChanges(prev, st.board()) : []
+    }
+    return []
+  }, [st, step, lesson, stepBase, nodes, edges, chaos])
   return (
     <aside className="step-panel" aria-label="Lesson step">
       <div className="step-card">
@@ -308,6 +341,7 @@ function StepPanel({ lesson, step, done, onFinish }: { lesson: Lesson; step: num
           <span className="small muted">Step {step + 1} of {lesson.steps.length}</span>
           <span className={`pill ${ok ? 'pill-messaging' : st.task ? 'pill-edge' : step === 0 ? 'pill-ai' : 'pill-compute'}`}>{kind}</span>
         </div>
+        <div key={`${lesson.id}-${step}`} className={`step-anim ${dir}`}>
         <h2>{st.title}</h2>
         <div className="step-text">
           {st.text.map((t) => <p key={t}>{t}</p>)}
@@ -327,6 +361,8 @@ function StepPanel({ lesson, step, done, onFinish }: { lesson: Lesson; step: num
             {ok ? st.task.success : st.task.prompt}
           </div>
         )}
+        <Changes title={st.task ? 'What you changed' : 'What changed'} items={changes} />
+        </div>
         {last && skipped.length > 0 && !done.has(lesson.id) && (
           <div className="task" role="status">
             <b>Not finished yet. </b>

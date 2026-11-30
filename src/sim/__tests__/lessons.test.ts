@@ -129,6 +129,80 @@ const SOLUTIONS: Record<string, Record<number, Solve>> = {
     },
   },
   daycost: { 1: ({ g }) => set(g, 'app', { autoscale: true, minInstances: 12, maxInstances: 45 }) },
+  request: { 1: ({ g }) => { set(g, 'cdn', { hitRate: 0.7 }); set(g, 'c', { hitRate: 0.95 }) } },
+  vertical: {
+    1: ({ g }) => set(g, 'app', { size: 'L', instances: 6 }),
+    2: ({ g, chaos }) => { chaos.failedAZs = ['us-east-1']; set(g, 'app', { size: 'L', instances: 6 }) },
+  },
+  search: {
+    1: ({ g }) => {
+      add(g, 'srch', 'search', { instances: 10 })
+      link(g, 'app', 'srch', { filter: 'read' })
+      edge(g, 'app', 'db', { filter: 'write' })
+    },
+  },
+  ratelimit: {
+    1: ({ g }) => {
+      add(g, 'rl', 'ratelimiter', { rateLimit: 500 })
+      unlink(g, 'bot', 'lb')
+      link(g, 'bot', 'rl')
+      link(g, 'rl', 'lb')
+    },
+  },
+  streams: {
+    1: ({ g }) => {
+      add(g, 'st', 'stream', { shards: 40 })
+      add(g, 'sp', 'streamproc', { instances: 10 })
+      unlink(g, 'app', 'db')
+      link(g, 'app', 'st')
+      link(g, 'st', 'sp')
+      link(g, 'sp', 'db')
+    },
+  },
+  'build-shortener': {
+    1: ({ g }) => {
+      add(g, 'lb', 'lb')
+      unlink(g, 'u', 'app')
+      link(g, 'u', 'lb')
+      link(g, 'lb', 'app')
+      set(g, 'app', { autoscale: true, instances: 20, minInstances: 20, maxInstances: 60 })
+    },
+    2: ({ g }) => {
+      add(g, 'c', 'cache', { hitRate: 0.9 })
+      link(g, 'app', 'c', { filter: 'read' })
+      link(g, 'c', 'db')
+      edge(g, 'app', 'db', { filter: 'write' })
+    },
+    3: ({ chaos }) => { chaos.failedAZs = ['us-east-1'] },
+    4: ({ g, chaos }) => { chaos.failedAZs = ['us-east-1']; set(g, 'db', { multiAz: true }); set(g, 'app', { minInstances: 40, maxInstances: 80 }) },
+    5: ({ g, chaos }) => {
+      chaos.failedAZs = []
+      set(g, 'app', { pricing: 'reserved', arch: 'arm' })
+      set(g, 'db', { pricing: 'reserved', arch: 'arm' })
+      set(g, 'c', { pricing: 'reserved', arch: 'arm' })
+    },
+  },
+  'build-photos': {
+    1: ({ g }) => {
+      add(g, 'cdn', 'cdn', { hitRate: 0.8 })
+      unlink(g, 'u', 'lb')
+      link(g, 'u', 'cdn')
+      link(g, 'cdn', 'lb')
+    },
+    2: ({ g }) => {
+      add(g, 'q', 'queue')
+      unlink(g, 'app', 'th')
+      link(g, 'app', 'q', { filter: 'write' })
+      link(g, 'q', 'th')
+    },
+    3: ({ g }) => {
+      add(g, 'c', 'cache', { hitRate: 0.9 })
+      link(g, 'app', 'c', { filter: 'read' })
+      link(g, 'c', 'db')
+      edge(g, 'app', 'db', { filter: 'write' })
+    },
+    4: ({ g, chaos }) => { chaos.failedAZs = ['us-east-1']; set(g, 'db', { multiAz: true }) },
+  },
   bill: {
     1: ({ g }) => {
       set(g, 'app', { pricing: 'reserved' })
@@ -179,17 +253,18 @@ describe('lessons', () => {
         it(`step ${i + 1} (${st.title}) is not done on arrival, and is done after the moves the text describes`, () => {
           const solve = SOLUTIONS[lesson.id]?.[i]
           expect(solve, 'missing solution in lessons.test.ts').toBeTruthy()
-          // on arrival: the board as handed out, with whatever chaos earlier steps asked for
-          const before: Moves = { g: boardAt(lesson.id, i), chaos: emptyChaos() }
-          for (let s = 0; s < i; s++) if (!lesson.steps[s + 1]?.board) SOLUTIONS[lesson.id]?.[s]?.({ g: clone(before.g), chaos: before.chaos })
-          const pre = evaluate(before.g, before.chaos, TIMES[0])
-          expect(st.task!.done({ nodes: before.g.nodes, edges: before.g.edges, result: pre, chaos: before.chaos }), 'already done on arrival').toBe(false)
+          // on arrival: the latest board, with the learner's earlier moves since that board applied
+          let from = i
+          while (from > 0 && !lesson.steps[from].board) from--
+          const m: Moves = { g: clone(boardAt(lesson.id, i)), chaos: emptyChaos() }
+          for (let s = from; s < i; s++) SOLUTIONS[lesson.id]?.[s]?.(m)
+          const pre = evaluate(m.g, m.chaos, TIMES[1])
+          expect(st.task!.done({ nodes: m.g.nodes, edges: m.g.edges, result: pre, chaos: m.chaos }), 'already done on arrival').toBe(false)
           // after the moves
-          const after: Moves = { g: clone(boardAt(lesson.id, i)), chaos: emptyChaos() }
-          solve!(after)
+          solve!(m)
           for (const t of TIMES) {
-            const r = evaluate(after.g, after.chaos, t)
-            expect(st.task!.done({ nodes: after.g.nodes, edges: after.g.edges, result: r, chaos: after.chaos }), `not done at ${t / 3600}:00 — p99 ${r.totals.p99.toFixed(0)} ms, avail ${(r.totals.availability * 100).toFixed(2)}%`).toBe(true)
+            const r = evaluate(m.g, m.chaos, t)
+            expect(st.task!.done({ nodes: m.g.nodes, edges: m.g.edges, result: r, chaos: m.chaos }), `not done at ${t / 3600}:00 — p99 ${r.totals.p99.toFixed(0)} ms, avail ${(r.totals.availability * 100).toFixed(2)}%, cost ${r.totals.monthlyCost.toFixed(0)}`).toBe(true)
           }
         })
       })
