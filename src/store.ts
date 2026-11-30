@@ -217,7 +217,7 @@ function avgPos(ns: SNode[]) {
   return { x: ns.reduce((s, n) => s + n.position.x, 0) / ns.length, y: ns.reduce((s, n) => s + n.position.y, 0) / ns.length }
 }
 
-setCustomChallenges(loadJSON<ChallengeSpec[]>('archsim:custom', []))
+setCustomChallenges(loadJSON<ChallengeSpec[]>('querystorm:custom', []))
 
 export const useApp = create<AppState>((set, get) => ({
   title: 'Untitled system',
@@ -233,15 +233,15 @@ export const useApp = create<AppState>((set, get) => ({
     useRoute.getState().go({ page: 'lab' })
   },
   addCustomChallenge: (spec, start) => {
-    const list = [...loadJSON<ChallengeSpec[]>('archsim:custom', []).filter((x) => x.id !== spec.id), spec]
-    saveJSON('archsim:custom', list)
+    const list = [...loadJSON<ChallengeSpec[]>('querystorm:custom', []).filter((x) => x.id !== spec.id), spec]
+    saveJSON('querystorm:custom', list)
     setCustomChallenges(list)
     set((s) => ({ customVersion: s.customVersion + 1 }))
     if (start) get().startChallenge(spec.id)
   },
   removeCustomChallenge: (id) => {
-    const list = loadJSON<ChallengeSpec[]>('archsim:custom', []).filter((x) => x.id !== id)
-    saveJSON('archsim:custom', list)
+    const list = loadJSON<ChallengeSpec[]>('querystorm:custom', []).filter((x) => x.id !== id)
+    saveJSON('querystorm:custom', list)
     setCustomChallenges(list)
     set((s) => ({ customVersion: s.customVersion + 1 }))
   },
@@ -293,8 +293,8 @@ export const useApp = create<AppState>((set, get) => ({
   quickAddOpen: false,
   fitTick: 0,
   notes: [],
-  passed: loadJSON<Record<string, PassRecord>>('archsim:passed', {}),
-  interview: loadJSON<Interview | null>('archsim:interview', null),
+  passed: loadJSON<Record<string, PassRecord>>('querystorm:passed', {}),
+  interview: loadJSON<Interview | null>('querystorm:interview', null),
   dockTab: 'advisor',
   past: [],
   future: [],
@@ -302,7 +302,7 @@ export const useApp = create<AppState>((set, get) => ({
   helpOpen: false,
   provider: (() => {
     try {
-      const p = localStorage.getItem('archsim:provider')
+      const p = localStorage.getItem('querystorm:provider')
       return p === 'gcp' || p === 'azure' ? p : 'aws'
     } catch {
       return 'aws'
@@ -311,7 +311,7 @@ export const useApp = create<AppState>((set, get) => ({
   guide: null,
   theme: (() => {
     try {
-      const t = localStorage.getItem('archsim:theme')
+      const t = localStorage.getItem('querystorm:theme')
       if (t === 'light' || t === 'dark') return t
       return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
     } catch {
@@ -321,7 +321,7 @@ export const useApp = create<AppState>((set, get) => ({
   toggleTheme: () => {
     const theme = get().theme === 'light' ? 'dark' : 'light'
     try {
-      localStorage.setItem('archsim:theme', theme)
+      localStorage.setItem('querystorm:theme', theme)
     } catch {
       /* ignore */
     }
@@ -520,7 +520,7 @@ export const useApp = create<AppState>((set, get) => ({
   },
   setProvider: (provider) => {
     try {
-      localStorage.setItem('archsim:provider', provider)
+      localStorage.setItem('querystorm:provider', provider)
     } catch {
       /* ignore */
     }
@@ -625,7 +625,7 @@ export const useApp = create<AppState>((set, get) => ({
           const rec = { at: Date.now(), cost: report.avgMonthlyCost, p99: report.dayP99 }
           const passed = { ...get().passed, [ch.id]: prev && prev.cost < rec.cost ? prev : rec }
           set({ passed })
-          saveJSON('archsim:passed', passed)
+          saveJSON('querystorm:passed', passed)
         }
       }
     }, 30)
@@ -646,7 +646,7 @@ export const useApp = create<AppState>((set, get) => ({
     const blob = new Blob([JSON.stringify(serialize(s), null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `${s.title.replace(/[^\w-]+/g, '-').toLowerCase() || 'system'}.archsim.json`
+    a.download = `${s.title.replace(/[^\w-]+/g, '-').toLowerCase() || 'system'}.querystorm.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   },
@@ -656,7 +656,7 @@ export const useApp = create<AppState>((set, get) => ({
       get().loadGraph(g.graph, { title: g.title, challengeId: g.challengeId, notes: g.notes })
       get().showToast('Imported')
     } catch {
-      get().showToast('That file is not an ArchSim design')
+      get().showToast('That file is not an Querystorm design')
     }
   },
   showToast: (msg) => {
@@ -756,25 +756,25 @@ export const useApp = create<AppState>((set, get) => ({
   startInterview: (minutes) => {
     const iv: Interview = { startedAt: Date.now(), minutes, notes: {}, finishedAt: null, challengeId: get().challengeId }
     set({ interview: iv, dockTab: 'practice' })
-    saveJSON('archsim:interview', iv)
+    saveJSON('querystorm:interview', iv)
   },
   setInterviewNote: (phase, text) => {
     const iv = get().interview
     if (!iv) return
     const next = { ...iv, notes: { ...iv.notes, [phase]: text } }
     set({ interview: next })
-    saveJSON('archsim:interview', next)
+    saveJSON('querystorm:interview', next)
   },
   finishInterview: () => {
     const iv = get().interview
     if (!iv) return
     const next = { ...iv, finishedAt: Date.now() }
     set({ interview: next })
-    saveJSON('archsim:interview', next)
+    saveJSON('querystorm:interview', next)
   },
   clearInterview: () => {
     set({ interview: null })
-    saveJSON('archsim:interview', null)
+    saveJSON('querystorm:interview', null)
   },
 }))
 
@@ -811,7 +811,7 @@ export function measure(nodes: SNode[], edges: SEdge[]): VariantMetrics {
 
 function loadVariants(): Variant[] {
   try {
-    const raw = localStorage.getItem('archsim:variants')
+    const raw = localStorage.getItem('querystorm:variants')
     const list = raw ? (JSON.parse(raw) as Variant[]) : []
     return Array.isArray(list) ? list.filter((v) => v && Array.isArray(v.nodes) && v.metrics) : []
   } catch {
@@ -820,7 +820,7 @@ function loadVariants(): Variant[] {
 }
 function persistVariants(v: Variant[]) {
   try {
-    localStorage.setItem('archsim:variants', JSON.stringify(v))
+    localStorage.setItem('querystorm:variants', JSON.stringify(v))
   } catch {
     /* storage full or unavailable */
   }
@@ -871,7 +871,7 @@ export function deserialize(raw: unknown): { title: string; challengeId: string 
   return { title: String(o.title ?? 'Imported system').slice(0, 80), challengeId, graph: { nodes, edges }, notes }
 }
 
-const LS_KEY = 'archsim:v1'
+const LS_KEY = 'querystorm:v1'
 
 export function initFromUrlOrStorage() {
   const st = useApp.getState()

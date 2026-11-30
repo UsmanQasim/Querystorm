@@ -144,7 +144,7 @@ export function ProblemList({ mine = false, topic: fixedTopic }: { mine?: boolea
                 {custom.has(c.id) && (
                   <>
                     <button className="linkbtn small" onClick={async () => showToast((await copyText(challengeLink(c.spec!))) ? 'Challenge link copied' : 'Could not copy the link')}>Copy link</button>
-                    <button className="linkbtn small" onClick={() => { localStorage.setItem('archsim:draft', JSON.stringify(c.spec)); open('create') }}>Edit</button>
+                    <button className="linkbtn small" onClick={() => { localStorage.setItem('querystorm:draft', JSON.stringify(c.spec)); open('create') }}>Edit</button>
                     <button className="linkbtn small danger" onClick={() => remove(c.id)}>Delete</button>
                   </>
                 )}
@@ -161,7 +161,7 @@ export function ProblemList({ mine = false, topic: fixedTopic }: { mine?: boolea
 // ------------------------------------------------------------------ learn
 function LessonList() {
   const start = useApp((s) => s.startLesson)
-  const done = loadSet('archsim:lessons')
+  const done = loadSet('querystorm:lessons')
   return (
     <div className="lessons">
       <p className="muted">Short lessons on one idea each. Every lesson gives you a broken system and a task, and checks your fix live.</p>
@@ -207,9 +207,9 @@ export function LessonPanel() {
   const last = cur.step === lesson.steps.length - 1
   const idx = LESSONS.indexOf(lesson)
   const finish = () => {
-    const s = loadSet('archsim:lessons')
+    const s = loadSet('querystorm:lessons')
     s.add(lesson.id)
-    localStorage.setItem('archsim:lessons', JSON.stringify([...s]))
+    localStorage.setItem('querystorm:lessons', JSON.stringify([...s]))
   }
   return (
     <div className="lesson">
@@ -373,7 +373,7 @@ export function ChallengeEditor() {
   const loadGraph = useApp((s) => s.loadGraph)
   const [d, setD] = useState<Draft>(() => {
     try {
-      const raw = localStorage.getItem('archsim:draft')
+      const raw = localStorage.getItem('querystorm:draft')
       if (raw) {
         const o = JSON.parse(raw)
         return o.v === 1 ? draftFromSpec(parseSpec(o)) : { ...EMPTY, ...o }
@@ -388,7 +388,7 @@ export function ChallengeEditor() {
   const [stepWhy, setStepWhy] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    const t = setTimeout(() => localStorage.setItem('archsim:draft', JSON.stringify(d)), 300)
+    const t = setTimeout(() => localStorage.setItem('querystorm:draft', JSON.stringify(d)), 300)
     return () => clearTimeout(t)
   }, [d])
   const set = (p: Partial<Draft>) => { setD((x) => ({ ...x, ...p })); setTest(null) }
@@ -441,11 +441,11 @@ export function ChallengeEditor() {
       <section className="ed-intro">
         <p>Build the reference answer on the board, capture it here as one or more steps, then set targets and checks. Candidates get a link that opens the brief with only the users on the board, and send you back a result link.</p>
         <div className="btnrow">
-          <button className="btn small" onClick={() => { localStorage.removeItem('archsim:draft'); setD(EMPTY); setTest(null) }}>New challenge</button>
+          <button className="btn small" onClick={() => { localStorage.removeItem('querystorm:draft'); setD(EMPTY); setTest(null) }}>New challenge</button>
           <button className="btn small" onClick={() => fileRef.current?.click()}>Open JSON</button>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => {
             const f = e.target.files?.[0]
-            if (f) f.text().then((t) => { try { setD(draftFromSpec(parseSpec(JSON.parse(t)))); showToast('Challenge opened') } catch { showToast('That file is not an ArchSim challenge') } })
+            if (f) f.text().then((t) => { try { setD(draftFromSpec(parseSpec(JSON.parse(t)))); showToast('Challenge opened') } catch { showToast('That file is not an Querystorm challenge') } })
             e.target.value = ''
           }} />
         </div>
@@ -547,14 +547,14 @@ export function ChallengeEditor() {
 export function SubmitDialog() {
   const open = useApp((s) => s.submitOpen)
   const setOpen = useApp((s) => s.setSubmitOpen)
-  const [name, setName] = useState(() => localStorage.getItem('archsim:name') ?? '')
+  const [name, setName] = useState(() => localStorage.getItem('querystorm:name') ?? '')
   const [link, setLink] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [r, setR] = useState<ResultPayload | null>(null)
   const make = () => {
     setBusy(true)
     setTimeout(() => {
-      localStorage.setItem('archsim:name', name)
+      localStorage.setItem('querystorm:name', name)
       const res = buildResult(name)
       setR(res)
       setLink(res ? resultLink(res) : null)

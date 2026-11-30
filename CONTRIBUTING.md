@@ -1,4 +1,4 @@
-# Contributing to ArchSim
+# Contributing to Querystorm
 
 Thanks for helping. Most useful contributions fall into one of these:
 

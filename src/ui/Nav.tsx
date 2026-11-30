@@ -22,7 +22,7 @@ export function Nav() {
   const setHelp = useApp((s) => s.setHelp)
   return (
     <nav className="nav" aria-label="Main">
-      <a className="brand" href="#/lab" aria-label="ArchSim: open the simulator" onClick={(e) => { e.preventDefault(); go({ page: 'lab' }) }}>
+      <a className="brand" href="#/lab" aria-label="Querystorm: open the simulator" onClick={(e) => { e.preventDefault(); go({ page: 'lab' }) }}>
         <span className="brand-mark" aria-hidden>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <rect x="3" y="4" width="6" height="5" rx="1.5" />
@@ -31,7 +31,7 @@ export function Nav() {
             <path d="M6 9v2.5c0 1 .8 1.5 1.8 1.5H12m6-4v2.5c0 1-.8 1.5-1.8 1.5H12m0 0v2" />
           </svg>
         </span>
-        <span>ArchSim</span>
+        <span>Querystorm</span>
       </a>
       <div className="nav-pages">
         {PAGES.map((p) => (
@@ -52,10 +52,10 @@ export function Nav() {
         <button className="tbtn" onClick={toggleTheme} aria-label={theme === 'light' ? 'Switch to night mode' : 'Switch to day mode'} title={theme === 'light' ? 'Night mode' : 'Day mode'}>
           {theme === 'light' ? <Ico d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /> : <Ico d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" />}
         </button>
-        <button className="tbtn" onClick={() => setHelp(true)} aria-label="Help" title="How to use ArchSim">
+        <button className="tbtn" onClick={() => setHelp(true)} aria-label="Help" title="How to use Querystorm">
           <Ico d="M9.2 9a3 3 0 0 1 5.6 1.2c0 2-2.8 2.4-2.8 4.3M12 17.6v.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" />
         </button>
-        <a className="tbtn hide-narrow" href="https://github.com/UsmanQasim/Archsim" target="_blank" rel="noreferrer" aria-label="Source code on GitHub" title="Source code on GitHub">
+        <a className="tbtn hide-narrow" href="https://github.com/UsmanQasim/Querystorm" target="_blank" rel="noreferrer" aria-label="Source code on GitHub" title="Source code on GitHub">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" /></svg>
         </a>
       </div>

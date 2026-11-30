@@ -12,8 +12,8 @@ export default defineConfig({
       injectRegister: 'script-defer',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'ArchSim: system design simulator',
-        short_name: 'ArchSim',
+        name: 'Querystorm: system design simulator',
+        short_name: 'Querystorm',
         description: 'Practise system design by building architectures and watching traffic, latency, failures and cost react live.',
         theme_color: '#f6f7f5',
         background_color: '#f6f7f5',

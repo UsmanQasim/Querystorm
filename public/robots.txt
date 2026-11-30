@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://archsim-pi.vercel.app/sitemap.xml
+Sitemap: https://querystorm.vercel.app/sitemap.xml

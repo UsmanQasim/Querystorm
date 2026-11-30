@@ -7,7 +7,7 @@ export async function openApp(page: Page, opts: { welcome?: boolean; hash?: stri
   await page.addInitScript((welcome) => {
     try {
       localStorage.clear()
-      if (!welcome) localStorage.setItem('archsim:seen-help', '1')
+      if (!welcome) localStorage.setItem('querystorm:seen-help', '1')
     } catch {
       /* storage blocked */
     }

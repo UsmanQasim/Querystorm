@@ -14,7 +14,7 @@ export function buildDesignDoc(): string {
   const byId = new Map(s.nodes.map((n) => [n.id, n]))
   const L: string[] = []
   L.push(`# ${s.title}`, '')
-  L.push(`_System design exported from ArchSim on ${new Date().toLocaleDateString()}. Product names shown for ${prov === 'aws' ? 'AWS' : prov === 'gcp' ? 'Google Cloud' : 'Azure'}._`, '')
+  L.push(`_System design exported from Querystorm on ${new Date().toLocaleDateString()}. Product names shown for ${prov === 'aws' ? 'AWS' : prov === 'gcp' ? 'Google Cloud' : 'Azure'}._`, '')
   const ch = findChallenge(s.challengeId)
   if (ch) L.push(`**Problem:** ${ch.title}. ${ch.brief}`, '')
 

@@ -1,6 +1,6 @@
-# How ArchSim works
+# How Querystorm works
 
-ArchSim has two halves that never import each other's internals:
+Querystorm has two halves that never import each other's internals:
 
 - **The engine** (`src/sim/`): plain TypeScript functions. Given a graph and a moment in time, it returns what every component and connection is doing. No React, no DOM, so it runs the same in the browser, in tests and in a script.
 - **The app** (`src/store.ts`, `src/simLoop.ts`, `src/ui/`): holds the design, calls the engine ten times a second, and draws the result on the board, the 3D model and the map.

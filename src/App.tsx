@@ -89,7 +89,7 @@ function useShortcuts() {
 function useDockHeight() {
   const [h, setH] = useState(() => {
     try {
-      const v = Number(localStorage.getItem('archsim:dock-h'))
+      const v = Number(localStorage.getItem('querystorm:dock-h'))
       if (v >= 180 && v <= 700) return v
     } catch {
       /* ignore */
@@ -110,7 +110,7 @@ function useDockHeight() {
       document.body.classList.remove('resizing')
       setH((v) => {
         try {
-          localStorage.setItem('archsim:dock-h', String(Math.round(v)))
+          localStorage.setItem('querystorm:dock-h', String(Math.round(v)))
         } catch {
           /* ignore */
         }
@@ -253,9 +253,9 @@ export default function App() {
   useEffect(() => {
     initFromUrlOrStorage()
     try {
-      if (!localStorage.getItem('archsim:seen-help')) {
+      if (!localStorage.getItem('querystorm:seen-help')) {
         useApp.getState().setHelp(true)
-        localStorage.setItem('archsim:seen-help', '1')
+        localStorage.setItem('querystorm:seen-help', '1')
       }
     } catch {
       /* ignore */

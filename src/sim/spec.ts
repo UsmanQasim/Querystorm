@@ -277,7 +277,7 @@ export function specFromSnapshots(start: Snapshot, steps: Snapshot[]): Pick<Chal
 /** Light validation for specs that arrive from links and files. */
 export function parseSpec(raw: unknown): ChallengeSpec {
   const s = raw as ChallengeSpec
-  if (!s || s.v !== 1 || typeof s.id !== 'string' || typeof s.title !== 'string') throw new Error('Not an ArchSim challenge')
+  if (!s || s.v !== 1 || typeof s.id !== 'string' || typeof s.title !== 'string') throw new Error('Not an Querystorm challenge')
   if (!Array.isArray(s.nodes) || !Array.isArray(s.edges) || !Array.isArray(s.steps) || !Array.isArray(s.checks)) throw new Error('Challenge is missing parts')
   if (!s.targets || typeof s.targets.p99 !== 'number') throw new Error('Challenge has no targets')
   return {

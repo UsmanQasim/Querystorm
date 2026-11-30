@@ -2,16 +2,16 @@
 
 <img src="public/icon.svg" width="64" height="64" alt="" />
 
-# ArchSim
+# Querystorm
 
 **A system design simulator you can break.**
 
 Sketch an architecture on a whiteboard, then watch traffic, latency, outages and the monthly bill react, live.
 Free, open source, runs entirely in your browser.
 
-**[Open ArchSim](https://archsim-pi.vercel.app/)** · [Watch the 70-second demo](docs/archsim-demo.mp4) · [How it works](docs/ARCHITECTURE.md)
+**[Open Querystorm](https://querystorm.vercel.app/)** · [Watch the 70-second demo](docs/querystorm-demo.mp4) · [How it works](docs/ARCHITECTURE.md)
 
-[![CI](https://github.com/UsmanQasim/Archsim/actions/workflows/ci.yml/badge.svg)](https://github.com/UsmanQasim/Archsim/actions/workflows/ci.yml)
+[![CI](https://github.com/UsmanQasim/Querystorm/actions/workflows/ci.yml/badge.svg)](https://github.com/UsmanQasim/Querystorm/actions/workflows/ci.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-2457c5)](LICENSE)
 ![No backend](https://img.shields.io/badge/backend-none-2f8a4c)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
@@ -23,7 +23,7 @@ Free, open source, runs entirely in your browser.
 
 ## Why
 
-Most system design practice is reading. You draw boxes, you say "add a cache", and nobody checks whether it would have worked. ArchSim checks. Every box has a capacity, a latency, a failure mode and a price, so you find out that your single database tops out at 3k writes a second, that the cross-region call adds 68 ms, and that the CDN is most of the bill.
+Most system design practice is reading. You draw boxes, you say "add a cache", and nobody checks whether it would have worked. Querystorm checks. Every box has a capacity, a latency, a failure mode and a price, so you find out that your single database tops out at 3k writes a second, that the cross-region call adds 68 ms, and that the CDN is most of the bill.
 
 - **Build** from 29 components: load balancers, autoscaling groups, Kubernetes, Lambda, Redis, SQL and NoSQL, global databases, queues, streams, Flink-style processors, warehouses, GPU inference, Stripe and OpenAI as external APIs.
 - **Tune** everything: region, instance size, replicas, shards, Multi-AZ, cache hit rate, users per city, read/write mix, payload, traffic shape.
@@ -59,7 +59,7 @@ Most system design practice is reading. You draw boxes, you say "add a cache", a
 | Estimate | Back-of-envelope maths from daily users to peak requests, bandwidth, storage and rough server counts, then one click to turn it into users on the board. |
 | Library | 23 company case studies with sources, key numbers and a step-by-step diagram, plus 100 problems in 20 topics, Easy to Hard, with search, filters and progress. Every problem has a reference solution you can rebuild step by step. |
 | Learn | A course of eight lessons in four modules. Each lesson has the board in the middle, the step on the right and a *Break it* menu above the board; the task ticks off the moment the simulation shows it worked. |
-| For interviewers | Build the answer on the board, capture it as solution steps, set targets and design checks (or let ArchSim set targets from your answer), test it, and copy a challenge link. The candidate presses *Send to interviewer* and you get a result link that opens their design with the 24-hour test results, the checks and their notes. Challenges also export and import as JSON. |
+| For interviewers | Build the answer on the board, capture it as solution steps, set targets and design checks (or let Querystorm set targets from your answer), test it, and copy a challenge link. The candidate presses *Send to interviewer* and you get a result link that opens their design with the 24-hour test results, the checks and their notes. Challenges also export and import as JSON. |
 | Practice | 35, 45 or 60 minute mock interviews in five stages with prompts, a timer and a scored summary. Passed challenges are ticked. |
 | Editing | Sticky notes, quick add (`Ctrl K`), copy, paste, duplicate, multi-select, tidy up, undo and redo, day and night themes. |
 | Sharing | Autosave, share links that hold the whole design, JSON import and export, PNG export of the board, and a Markdown design doc with your notes. |
@@ -82,7 +82,7 @@ Node 20 or newer.
 
 It is a static site with no backend, database or keys.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FUsmanQasim%2FArchsim)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FUsmanQasim%2FQuerystorm)
 
 - **Vercel**: use the button, or import the repo. It detects Vite (`npm run build`, output `dist`). `vercel.json` already has the SPA rewrite.
 - **Netlify, Cloudflare Pages, GitHub Pages**: build command `npm run build`, publish directory `dist`. The build uses relative paths, so it works from a sub-folder.

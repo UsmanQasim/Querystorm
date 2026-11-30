@@ -1,5 +1,5 @@
 {
-  "name": "archsim",
+  "name": "querystorm",
   "private": true,
   "version": "1.0.0",
   "description": "A system design simulator you can break: build architectures and watch traffic, latency, failures and cost react live.",

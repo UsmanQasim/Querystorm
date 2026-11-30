@@ -128,7 +128,7 @@ function Overview() {
         {showModel && (
           <p className="small muted">
             Each figure next to its published source:{' '}
-            <a href="https://github.com/UsmanQasim/Archsim/blob/main/docs/NUMBERS.md" target="_blank" rel="noreferrer">where the numbers come from</a>.
+            <a href="https://github.com/UsmanQasim/Querystorm/blob/main/docs/NUMBERS.md" target="_blank" rel="noreferrer">where the numbers come from</a>.
           </p>
         )}
       </section>

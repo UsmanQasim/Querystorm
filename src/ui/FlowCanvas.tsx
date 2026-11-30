@@ -13,7 +13,7 @@ import { FlowNode } from './FlowNode'
 
 const nodeTypes = { sim: FlowNode, note: NoteNode }
 const edgeTypes = { sim: FlowEdge }
-export const DND_MIME = 'application/x-archsim-kind'
+export const DND_MIME = 'application/x-querystorm-kind'
 
 export function FlowCanvas() {
   const simNodes = useApp((s) => s.nodes)

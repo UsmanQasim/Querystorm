@@ -1,4 +1,4 @@
-# Copilot instructions for ArchSim
+# Copilot instructions for Querystorm
 
 Read `SKILL.md` and `AGENTS.md` before architecture design or repository changes.
 
@@ -11,7 +11,7 @@ For system design requests:
 3. Explain choices and alternatives.
 4. Give capacity, cost, latency, and availability expectations.
 5. Identify risks and mitigations.
-6. Recommend ArchSim validation tests.
-7. Produce importable ArchSim JSON when a generated design is useful.
+6. Recommend Querystorm validation tests.
+7. Produce importable Querystorm JSON when a generated design is useful.
 
 For code changes, make the smallest complete change and run `npm run build`.

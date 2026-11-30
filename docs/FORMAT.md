@@ -1,4 +1,4 @@
-# The ArchSim design format
+# The Querystorm design format
 
 Every design is a small JSON document. **File, Export JSON** downloads it, **File, Import JSON** loads it, and **Copy share link** puts the same JSON, compressed, in the address. That makes designs easy to keep in a repo, review in a pull request, or generate with a script or an AI agent.
 
@@ -76,11 +76,11 @@ Edges cannot form a cycle and cannot point into a `client`.
 
 ## Share links
 
-A share link is `https://archsim-pi.vercel.app/#g=` followed by the JSON compressed with [lz-string](https://github.com/pieroxy/lz-string)'s `compressToEncodedURIComponent`. To make one from a script:
+A share link is `https://querystorm.vercel.app/#g=` followed by the JSON compressed with [lz-string](https://github.com/pieroxy/lz-string)'s `compressToEncodedURIComponent`. To make one from a script:
 
 ```js
 import { compressToEncodedURIComponent } from 'lz-string'
-const url = 'https://archsim-pi.vercel.app/#g=' + compressToEncodedURIComponent(JSON.stringify(design))
+const url = 'https://querystorm.vercel.app/#g=' + compressToEncodedURIComponent(JSON.stringify(design))
 ```
 
 Unknown kinds, edges to missing nodes and unknown challenge ids are dropped on import rather than failing.
@@ -142,10 +142,10 @@ A challenge is a problem, its targets, its design checks and a reference solutio
 | `regions` | `min` | Parts run in at least `min` regions. |
 | `config` | `kinds`, `field`, `op`, `value` | Every node of these kinds has a setting that compares as given (`>=`, `<=`, `==`). |
 
-Every check takes an optional `label` and `why`; without them ArchSim writes its own.
+Every check takes an optional `label` and `why`; without them Querystorm writes its own.
 
 ## Challenge links and result links
 
-A challenge link is `https://archsim-pi.vercel.app/#c=` followed by the challenge JSON compressed with lz-string, the same way as a design. Opening it adds the challenge to the candidate's problem list and starts it.
+A challenge link is `https://querystorm.vercel.app/#c=` followed by the challenge JSON compressed with lz-string, the same way as a design. Opening it adds the challenge to the candidate's problem list and starts it.
 
-When the candidate presses *Send to interviewer*, ArchSim runs the 24-hour test and makes a result link, `#r=`, holding their design, the report against the targets and checks, their practice notes and how long they took. For a custom challenge the result also carries the challenge itself, so the interviewer can open it on any machine. Nothing is uploaded anywhere: the whole thing lives in the link.
+When the candidate presses *Send to interviewer*, Querystorm runs the 24-hour test and makes a result link, `#r=`, holding their design, the report against the targets and checks, their practice notes and how long they took. For a custom challenge the result also carries the challenge itself, so the interviewer can open it on any machine. Nothing is uploaded anywhere: the whole thing lives in the link.

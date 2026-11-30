@@ -284,7 +284,7 @@ export function HelpModal() {
     <dialog ref={dlg} className="modal-dlg" aria-labelledby="help-title" {...({ closedby: 'any' } as Record<string, string>)}>
       <div className="modal">
         <div className="modal-head">
-          <h1 id="help-title">Welcome to ArchSim</h1>
+          <h1 id="help-title">Welcome to Querystorm</h1>
           <button type="button" className="iconbtn" onClick={() => setHelp(false)} aria-label="Close help">✕</button>
         </div>
         <p className="muted" style={{ marginTop: 0 }}>A whiteboard for system design that actually runs. Sketch an architecture, then watch real-ish traffic, latency, failures and cost flow through it.</p>

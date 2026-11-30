@@ -165,7 +165,7 @@ test('an interviewer saves a challenge from the board and a candidate opens its 
   await dlg.getByRole('button', { name: 'Save to my problems' }).click()
   await page.getByRole('navigation', { name: 'Library sections' }).getByRole('link', { name: /Your challenges/ }).click()
   await expect(page.locator('.ptable tbody tr', { hasText: 'Team wiki' })).toHaveCount(1)
-  const spec = await page.evaluate(() => JSON.parse(localStorage.getItem('archsim:custom') ?? '[]')[0])
+  const spec = await page.evaluate(() => JSON.parse(localStorage.getItem('querystorm:custom') ?? '[]')[0])
   const link = '#c=' + LZString.compressToEncodedURIComponent(JSON.stringify({ ...spec, id: 'shared-wiki' }))
   const fresh = await context.newPage()
   await openApp(fresh, { hash: link })

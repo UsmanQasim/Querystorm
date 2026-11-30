@@ -1,5 +1,5 @@
 /**
- * ArchSim simulation engine.
+ * Querystorm simulation engine.
  * Pure + deterministic: no React, no DOM. One call to `step` = one tick.
  *
  * Model (teaching approximation, see ASSUMPTIONS):

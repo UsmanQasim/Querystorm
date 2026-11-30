@@ -7,7 +7,7 @@ import { LOCATIONS } from '../sim/regions'
 import { FlowCanvas } from './FlowCanvas'
 import { Inspector } from './Inspector'
 
-const DONE_KEY = 'archsim:lessons'
+const DONE_KEY = 'querystorm:lessons'
 const loadDone = () => {
   try {
     return new Set<string>(JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]'))

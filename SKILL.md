@@ -1,13 +1,13 @@
 ---
-name: archsim-system-design
-description: Use when designing, reviewing, modifying, explaining, or generating an ArchSim architecture, including component choices, capacity sizing, routing, failure testing, cost trade-offs, and importable ArchSim designs.
+name: querystorm-system-design
+description: Use when designing, reviewing, modifying, explaining, or generating an Querystorm architecture, including component choices, capacity sizing, routing, failure testing, cost trade-offs, and importable Querystorm designs.
 ---
 
-# ArchSim system design skill
+# Querystorm system design skill
 
-Use this skill for any request involving this repository or a system that should be modeled in ArchSim.
+Use this skill for any request involving this repository or a system that should be modeled in Querystorm.
 
-The goal is not merely to make a diagram. Produce a **coherent, measurable architecture** that can be imported into ArchSim, explain the decisions, and identify the assumptions and remaining risks.
+The goal is not merely to make a diagram. Produce a **coherent, measurable architecture** that can be imported into Querystorm, explain the decisions, and identify the assumptions and remaining risks.
 
 ## 1. Read the repository state first
 
@@ -49,7 +49,7 @@ If the prompt supplies no capacity data, use a clearly labeled baseline:
 - `us-east-1` for deployment unless geographic evidence suggests another region
 - `M` compute size and autoscaling enabled only for realistic production-style designs
 
-## 3. Use the ArchSim model
+## 3. Use the Querystorm model
 
 ### Supported node kinds
 
@@ -98,7 +98,7 @@ interface NodeConfig {
 
 Call `defaultConfig(kind, patch)` when implementing a design in TypeScript. Partial configuration is valid in generated JSON because deserialization merges it with component defaults.
 
-Do not add irrelevant fields to a node. ArchSim ignores UI-only assumptions and validates against the known catalog at import time.
+Do not add irrelevant fields to a node. Querystorm ignores UI-only assumptions and validates against the known catalog at import time.
 
 ### Regions
 
@@ -209,7 +209,7 @@ Address:
 - Idempotency
 - Failing third-party dependencies
 
-Use actual ArchSim controls: `failedNodes`, `failedRegions`, `failedAZs`, `cutEdges`, `edgeDelay`, `trafficMult`, and cache flushing.
+Use actual Querystorm controls: `failedNodes`, `failedRegions`, `failedAZs`, `cutEdges`, `edgeDelay`, `trafficMult`, and cache flushing.
 
 ### Pass 4 - capacity
 
@@ -236,11 +236,11 @@ Explain or, when using the repository, run:
 - A 12-month growth test if growth data exists
 - AZ/region and third-party failures
 
-Do not present approximate costs or capacity numbers as guaranteed production measurements. ArchSim is a teaching model.
+Do not present approximate costs or capacity numbers as guaranteed production measurements. Querystorm is a teaching model.
 
-## 6. Generate an importable ArchSim design
+## 6. Generate an importable Querystorm design
 
-ArchSim JSON uses a versioned envelope:
+Querystorm JSON uses a versioned envelope:
 
 ```json
 {
@@ -295,7 +295,7 @@ Rules for generated JSON:
 - `notes` is optional
 - Prefer `defaultConfig(kind, patch)` for repository edits
 
-A generated file should normally be named `<system-name>.archsim.json`.
+A generated file should normally be named `<system-name>.querystorm.json`.
 
 AI tools must not construct a graph only in prose when an importable artifact is requested. Provide the JSON and, where repository access exists, implement or add the graph through the app's store and scenario APIs.
 
@@ -337,11 +337,11 @@ List concrete risks, owner, and mitigation.
 
 ### Validation plan
 
-Recommend the tests to run in ArchSim.
+Recommend the tests to run in Querystorm.
 
 ## 8. Model limitations
 
-Do not claim ArchSim measurements are real provider benchmarks. Key assumptions include:
+Do not claim Querystorm measurements are real provider benchmarks. Key assumptions include:
 
 - RTT is approximately 1 ms per 100 km plus fixed distance overhead
 - User-to-edge network adds approximately 5 ms

@@ -49,7 +49,7 @@ export async function exportBoardPng() {
     })
     const a = document.createElement('a')
     a.href = url
-    a.download = `${(s.title || 'archsim').replace(/[^\w-]+/g, '-').toLowerCase()}.png`
+    a.download = `${(s.title || 'querystorm').replace(/[^\w-]+/g, '-').toLowerCase()}.png`
     a.click()
     s.showToast('Board saved as an image.')
   } catch {

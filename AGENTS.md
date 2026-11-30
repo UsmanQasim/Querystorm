@@ -1,10 +1,10 @@
-# AI agent guide for ArchSim
+# AI agent guide for Querystorm
 
-Use `SKILL.md` as the canonical operating guide for system design, architecture decisions, and ArchSim graph generation.
+Use `SKILL.md` as the canonical operating guide for system design, architecture decisions, and Querystorm graph generation.
 
 ## Repository purpose
 
-ArchSim is a client-only React/Vite system design simulator. It models architecture diagrams with a deterministic TypeScript engine and supports 2D, 3D, map, cost, chaos, challenge, interview, and stress-test views.
+Querystorm is a client-only React/Vite system design simulator. It models architecture diagrams with a deterministic TypeScript engine and supports 2D, 3D, map, cost, chaos, challenge, interview, and stress-test views.
 
 ## Source of truth
 
@@ -25,7 +25,7 @@ ArchSim is a client-only React/Vite system design simulator. It models architect
 4. Separate synchronous serving, asynchronous work, and analytics.
 5. Validate failure, retry, cache, capacity, cost, and consistency behavior.
 6. Prefer existing helpers such as `defaultConfig`, `CATALOG`, `TEMPLATES`, and `CHALLENGES`.
-7. For generated designs, produce valid ArchSim JSON with `v: 1`.
+7. For generated designs, produce valid Querystorm JSON with `v: 1`.
 8. Preserve JSON and share-link compatibility when changing serialization.
 9. Run `npm test` and `npm run build` after repository changes. The tests check that every challenge's reference solution still passes its own targets.
 
@@ -38,6 +38,6 @@ For a system design request, respond with:
 - major decisions and alternatives
 - capacity and cost expectations
 - risks and mitigations
-- ArchSim validation plan
+- Querystorm validation plan
 
 For a code request, make the smallest complete change and verify it.

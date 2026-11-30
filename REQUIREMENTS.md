@@ -1,4 +1,4 @@
-# ArchSim — Requirements & Build Prompt
+# Querystorm — Requirements & Build Prompt
 
 > Improved version of the original idea: "a better, 3D, hands-on version of designed-to-scale.vercel.app where I build systems myself, node-editor style, and see cost / bottlenecks / failures."
 > Target tool: **Claude Code** (paste the block below into a fresh session in this folder to extend or rebuild the app).
@@ -7,10 +7,10 @@
 
 ```xml
 <context>
-You are a senior frontend engineer who also designs distributed systems. You are building ArchSim:
+You are a senior frontend engineer who also designs distributed systems. You are building Querystorm:
 a free, client-only, browser-based SANDBOX for practising system design. It is deployed as a static
 site on Vercel (no backend, no auth, no database, no paid APIs). The reference product,
-designed-to-scale.vercel.app, is a passive step-through course of animated diagrams. ArchSim must be
+designed-to-scale.vercel.app, is a passive step-through course of animated diagrams. Querystorm must be
 the opposite: the learner builds the architecture by hand, changes any parameter, and immediately sees
 traffic, latency, errors, cost and failure behaviour — in both a 2D node editor and a live 3D view.
 </context>
