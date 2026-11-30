@@ -141,6 +141,25 @@ test('a company case study explains the design and opens its challenge', async (
   expect(errors).toEqual([])
 })
 
+test('moving between case studies with different step counts does not crash', async ({ page }) => {
+  const errors = await openApp(page, { hash: '#/library/company/discord' })
+  await expect(page.locator('.case-evo')).toBeVisible()
+  // Discord has three design steps, Zoom two: the step picker must reset, not point past the end
+  await page.evaluate(() => { location.hash = '#/library/company/zoom' })
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Zoom')
+  await expect(page.locator('.case-evo-step')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('skipping a lesson task does not mark the lesson complete', async ({ page }) => {
+  await openApp(page, { hash: '#/learn/estimates' })
+  const panel = page.locator('.step-panel')
+  await panel.getByRole('button', { name: /^Next/ }).click()
+  await panel.getByRole('button', { name: 'Skip this step' }).click()
+  await expect(panel).toContainText('Not finished yet')
+  await expect(page.locator('.course-lesson.on')).not.toHaveClass(/done/)
+})
+
 test('a lesson checks the task live and moves on', async ({ page }) => {
   await openApp(page, { hash: '#/learn' })
   await expect(page.locator('.step-panel')).toBeVisible()

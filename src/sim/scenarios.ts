@@ -12,7 +12,7 @@ export const uid = (p: string) => `${p}-${Date.now().toString(36)}-${(seq++).toS
 
 function builder() {
   const g: Graph = { nodes: [], edges: [] }
-  const X = 235
+  const X = 280
   const Y = 150
   const add = (kind: NodeKind, col: number, row: number, label?: string, patch: Partial<NodeConfig> = {}, locked = false) => {
     const id = uid(kind)
@@ -104,10 +104,10 @@ export const TEMPLATES: Template[] = [
       const u = add('client', 0, 1, 'Shoppers', { users: 400000, reqPerUserMin: 1.5, readRatio: 0.6, pattern: 'spike', region: 'us-east-1' })
       const gw = add('gateway', 1, 1, 'API Gateway', { region: 'us-east-1' })
       const rl = add('ratelimiter', 2, 1, 'Rate Limiter', { region: 'us-east-1', rateLimit: 60000 })
-      const app = add('app', 3, 1, 'Shop API', { region: 'us-east-1', autoscale: true, instances: 6, minInstances: 4, maxInstances: 60 })
+      const app = add('app', 3, 1, 'Shop API', { region: 'us-east-1', autoscale: true, instances: 6, minInstances: 4, maxInstances: 100 })
       const c = add('cache', 4, 0, 'Catalog cache', { region: 'us-east-1', hitRate: 0.9 })
       const q = add('queue', 4, 2, 'Orders queue', { region: 'us-east-1' })
-      const w = add('worker', 5, 2, 'Order workers', { region: 'us-east-1', instances: 6, autoscale: true, minInstances: 2, maxInstances: 40 })
+      const w = add('worker', 5, 2, 'Order workers', { region: 'us-east-1', instances: 6, autoscale: true, minInstances: 2, maxInstances: 18 })
       const db = add('sql', 6, 1, 'Orders DB', { region: 'us-east-1', replicas: 1, size: 'XL' })
       link(u, gw)
       link(gw, rl)

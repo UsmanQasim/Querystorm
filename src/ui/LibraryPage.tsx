@@ -140,7 +140,7 @@ function CaseStudy({ id }: { id?: string }) {
         <div className="case-themes">{a.themes.map((t) => <span key={t} className="ptag">{t}</span>)}</div>
       </header>
 
-      {c && <Evolution c={c} />}
+      {c && <Evolution key={c.id} c={c} />}
 
       <div className="case-cols">
         <div className="case-main">

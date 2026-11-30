@@ -43,7 +43,7 @@ function FlowEdgeView({ id, source, target, sourceX, sourceY, targetX, targetY, 
           {cut ? 'Link cut' : (
             <>
               <span>{fmtNum(rps)}/s</span>
-              {(em?.latencyMs ?? 0) > 3 && <span className="elabel-lat">{fmtMs(em!.latencyMs)}</span>}
+              {((em?.latencyMs ?? 0) >= 20 || (selected && (em?.latencyMs ?? 0) > 3)) && <span className="elabel-lat">{fmtMs(em!.latencyMs)}</span>}
               {delay > 0 && <span className="elabel-bad">+{delay}ms</span>}
               {tags.map((t) => <span key={t} className="elabel-tag">{t}</span>)}
             </>

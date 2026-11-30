@@ -13,6 +13,7 @@ import { getLayout, useDrawer, useLayout } from './layout'
 import { Nav } from './ui/Nav'
 import { useRoute } from './route'
 import { LearnPage } from './ui/LearnPage'
+import { ErrorBoundary } from './ui/ErrorBoundary'
 
 // the 3D model (three.js) and the world map are loaded only when first shown
 const Scene3D = lazy(() => import('./ui/Scene3D').then((m) => ({ default: m.Scene3D })))
@@ -239,6 +240,7 @@ function LabPage() {
 
 export default function App() {
   const page = useRoute((s) => s.page)
+  const routeKey = useRoute((s) => `${s.page}/${s.a ?? ''}/${s.b ?? ''}`)
   const toast = useApp((s) => s.toast)
   const theme = useApp((s) => s.theme)
   const restoreLab = useApp((s) => s.restoreLab)
@@ -275,13 +277,15 @@ export default function App() {
       <div className={`shell page-${page}`}>
         <Nav />
         <div className="page">
-          {page === 'lab' && <LabPage />}
-          {page === 'learn' && <LearnPage />}
-          {page === 'library' && (
-            <Suspense fallback={<div className="pane-loading">Loading the library…</div>}>
-              <LibraryPage />
-            </Suspense>
-          )}
+          <ErrorBoundary resetKey={routeKey}>
+            {page === 'lab' && <LabPage />}
+            {page === 'learn' && <LearnPage />}
+            {page === 'library' && (
+              <Suspense fallback={<div className="pane-loading">Loading the library…</div>}>
+                <LibraryPage />
+              </Suspense>
+            )}
+          </ErrorBoundary>
         </div>
         <HelpModal />
         <SubmitDialog />

@@ -15,6 +15,13 @@ const loadDone = () => {
     return new Set<string>()
   }
 }
+/** tasks seen done this session, per lesson */
+const solved = new Map<string, Set<number>>()
+const solvedSteps = (id: string) => {
+  let s = solved.get(id)
+  if (!s) solved.set(id, (s = new Set()))
+  return s
+}
 const markDone = (id: string) => {
   const s = loadDone()
   s.add(id)
@@ -283,10 +290,16 @@ function StepPanel({ lesson, step, done, onFinish }: { lesson: Lesson; step: num
   const last = step === lesson.steps.length - 1
   const order = LESSON_ORDER.indexOf(lesson.id)
   const nextLesson = LESSONS.find((l) => l.id === LESSON_ORDER[order + 1])
-  // finishing the last step counts the lesson as done
+  // a task counts once it has been seen done; skipped tasks do not
   useEffect(() => {
-    if (last) onFinish(lesson.id)
-  }, [last, lesson.id, onFinish])
+    if (ok) solvedSteps(lesson.id).add(step)
+  }, [ok, lesson.id, step])
+  const taskSteps = lesson.steps.flatMap((x, i) => (x.task ? [i] : []))
+  const skipped = taskSteps.filter((i) => !solvedSteps(lesson.id).has(i))
+  // reaching the last step with every task solved counts the lesson as done
+  useEffect(() => {
+    if (last && skipped.length === 0) onFinish(lesson.id)
+  }, [last, skipped.length, lesson.id, onFinish])
   const kind = st.task ? (ok ? 'Done' : 'Your turn') : step === 0 ? 'The problem' : last ? 'Recap' : 'Explain'
   return (
     <aside className="step-panel" aria-label="Lesson step">
@@ -312,6 +325,12 @@ function StepPanel({ lesson, step, done, onFinish }: { lesson: Lesson; step: num
           <div className={`task ${ok ? 'ok' : ''}`} role="status" aria-live="polite">
             <b>{ok ? 'Done. ' : 'Your turn. '}</b>
             {ok ? st.task.success : st.task.prompt}
+          </div>
+        )}
+        {last && skipped.length > 0 && !done.has(lesson.id) && (
+          <div className="task" role="status">
+            <b>Not finished yet. </b>
+            You skipped {skipped.length === 1 ? 'a task' : `${skipped.length} tasks`}. Go back to step {skipped.map((i) => i + 1).join(' and ')} and finish {skipped.length === 1 ? 'it' : 'them'} to complete the lesson.
           </div>
         )}
         <div className="step-nav">

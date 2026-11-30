@@ -20,7 +20,7 @@ export interface SpecNode {
   key: string
   kind: NodeKind
   label?: string
-  /** grid position: columns of 235 px, rows of 150 px */
+  /** grid position: columns of 280 px, rows of 150 px */
   col: number
   row: number
   config?: Partial<NodeConfig>
@@ -151,8 +151,44 @@ export function checkTest(c: CheckSpec): (g: G) => boolean {
 }
 
 // ------------------------------------------------------------------ compile
-const X = 235
+const X = 280
 const Y = 150
+
+// ------------------------------------------------------------------ layout
+/** rough rendered height of a node on the board, by kind (px) */
+const nodeHeight = (k: NodeKind) => {
+  if (k === 'client') return 135
+  if (k === 'sql' || k === 'nosql' || k === 'globaldb') return 210
+  if (CATALOG[k]?.scalable) return 190
+  return 150
+}
+const NODE_W = 204
+/**
+ * Push nodes down just enough that no two boxes overlap. Boards are written on
+ * a grid, and a node with more rows of numbers can be taller than one grid row.
+ * Nodes that already clear each other do not move.
+ */
+export function untangle<T extends Graph>(g: T): T {
+  const placed: GraphNode[] = []
+  const sorted = [...g.nodes].sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x)
+  const moved = new Map<string, { x: number; y: number }>()
+  for (const n of sorted) {
+    let y = n.position.y
+    for (let again = true; again; ) {
+      again = false
+      for (const m of placed) {
+        const my = moved.get(m.id)!.y
+        if (Math.abs(m.position.x - n.position.x) < NODE_W + 10 && y < my + nodeHeight(m.data.kind) + 16 && y + nodeHeight(n.data.kind) + 16 > my) {
+          y = my + nodeHeight(m.data.kind) + 16
+          again = true
+        }
+      }
+    }
+    moved.set(n.id, { x: n.position.x, y })
+    placed.push(n)
+  }
+  return { ...g, nodes: g.nodes.map((n) => ({ ...n, position: moved.get(n.id)! })) }
+}
 
 export function buildFromSpec(spec: Pick<ChallengeSpec, 'nodes' | 'edges'>, step: number): Graph {
   const g: Graph = { nodes: [], edges: [] }
@@ -183,7 +219,7 @@ export function buildFromSpec(spec: Pick<ChallengeSpec, 'nodes' | 'edges'>, step
     if (e.breaker) data.breaker = e.breaker
     g.edges.push({ id: `e-${e.a}-${e.b}-${e.filter ?? 'any'}`, source: a, target: b, type: 'sim', data })
   }
-  return g
+  return untangle(g)
 }
 
 export function compileSpec(spec: ChallengeSpec): Challenge {

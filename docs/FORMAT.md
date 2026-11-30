@@ -126,7 +126,7 @@ A challenge is a problem, its targets, its design checks and a reference solutio
 }
 ```
 
-**Steps.** Step `-1` is the board the candidate starts from, usually just the users. A node or edge appears from step `from` (default `0`, or `-1` for `client`) and disappears at step `until`. `at` patches a node's `config` from a given step on. `col` and `row` are grid positions, 235 by 150 pixels.
+**Steps.** Step `-1` is the board the candidate starts from, usually just the users. A node or edge appears from step `from` (default `0`, or `-1` for `client`) and disappears at step `until`. `at` patches a node's `config` from a given step on. `col` and `row` are grid positions, 280 by 150 pixels.
 
 **Checks.**
 

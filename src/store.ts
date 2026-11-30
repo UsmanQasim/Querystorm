@@ -406,8 +406,8 @@ export const useApp = create<AppState>((set, get) => ({
     const id = uid(kind)
     let position = pos
     if (!position) {
-      const maxX = s.nodes.reduce((m, n) => Math.max(m, n.position.x), -250)
-      position = { x: maxX + 250, y: 150 }
+      const maxX = s.nodes.reduce((m, n) => Math.max(m, n.position.x), -280)
+      position = { x: maxX + 280, y: 150 }
     }
     const cfg = defaultConfig(kind)
     // new infra defaults to the region used most in the graph
@@ -741,7 +741,7 @@ export const useApp = create<AppState>((set, get) => ({
     cols.forEach((list, r) => {
       list.sort((a, b) => a.position.y - b.position.y)
       const h = (list.length - 1) * 165
-      list.forEach((n, i) => pos.set(n.id, { x: r * 260, y: i * 165 - h / 2 }))
+      list.forEach((n, i) => pos.set(n.id, { x: r * 280, y: i * 165 - h / 2 }))
     })
     set({ nodes: s.nodes.map((n) => ({ ...n, position: pos.get(n.id) ?? n.position })), fitTick: s.fitTick + 1 })
   },
