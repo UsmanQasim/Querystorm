@@ -1,6 +1,6 @@
 ---
 name: querystorm-system-design
-description: Use when designing, reviewing, modifying, explaining, or generating an Querystorm architecture, including component choices, capacity sizing, routing, failure testing, cost trade-offs, and importable Querystorm designs.
+description: Use when designing, reviewing, comparing, explaining or generating a system architecture with Querystorm, including writing Querystorm text, simulating it through the MCP server or HTTP API, sharing live links and Mermaid flowcharts, component choices, capacity sizing, failure testing, cost trade-offs and importable designs.
 ---
 
 # Querystorm system design skill
@@ -8,6 +8,26 @@ description: Use when designing, reviewing, modifying, explaining, or generating
 Use this skill for any request involving this repository or a system that should be modeled in Querystorm.
 
 The goal is not merely to make a diagram. Produce a **coherent, measurable architecture** that can be imported into Querystorm, explain the decisions, and identify the assumptions and remaining risks.
+
+## 0. Fastest path: write Querystorm text and simulate it
+
+For any system design answer, prefer this over hand-written JSON:
+
+1. Write the design as Querystorm text (full syntax: `public/llms-full.txt`, or the `design_language` MCP tool):
+
+   ```
+   title: Shop
+   users: client @nyc users=200k rpm=2 reads=90% pattern=daily
+   api: app autoscale=4..40
+   users -> cdn -> lb -> api -> redis [reads] -> postgres
+   api -> postgres [writes]
+   ```
+
+2. Simulate it with the MCP server `https://querystorm.vercel.app/api/mcp` (`simulate_design`, `compare_designs`), or `GET https://querystorm.vercel.app/api/simulate?d=<design>&format=markdown`. Inside this repository you can call `simulateText(text)` and `compareTexts([a, b])` from `src/ai/report.ts` directly.
+3. Show the user the live link (`https://querystorm.vercel.app/#d=<URL-encoded text>`), the Mermaid flowchart, and the pros, cons and verdict in your own words.
+4. When there are real alternatives (cache or read replicas, one region or two, queue or direct calls), compare them instead of asserting which is better.
+
+`parseDesign` and `writeDesign` in `src/ai/dsl.ts` convert between text and graphs, and every template and challenge solution round-trips through them.
 
 ## 1. Read the repository state first
 

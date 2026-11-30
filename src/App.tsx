@@ -9,6 +9,7 @@ import { Inspector } from './ui/Inspector'
 import { Dock, MetricsStrip } from './ui/Dock'
 import { QuickAdd } from './ui/QuickAdd'
 import { ResultView, SubmitDialog } from './ui/Bank'
+import { GradeDialog, MissionHud } from './ui/Challenge'
 import { getLayout, useDrawer, useLayout } from './layout'
 import { Nav } from './ui/Nav'
 import { useRoute } from './route'
@@ -179,6 +180,7 @@ function LabPage() {
       <div className="main">
         {!wide || paletteOpen ? <Palette /> : <div aria-hidden="true" />}
         <main className={`stage view-${view}`}>
+          <MissionHud />
           {wide && !paletteOpen && (
             <button type="button" className="panel-reopen left" onClick={togglePalette} title="Show components ([)" aria-label="Show components panel">
               Components →
@@ -289,6 +291,7 @@ export default function App() {
         </div>
         <HelpModal />
         <SubmitDialog />
+        <GradeDialog />
         <ResultView />
         <QuickAdd />
         <div className="toast-region" role="status" aria-live="polite" aria-atomic="true">

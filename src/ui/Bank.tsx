@@ -8,9 +8,10 @@ import { LESSONS } from '../learn'
 import { buildResult, challengeLink, copyText, resultLink, type ResultPayload } from '../share'
 import { fmtMoney, fmtMs, fmtPct } from '../format'
 import { useApp, useSim } from '../store'
+import { Stars } from './Stars'
 
 // ------------------------------------------------------------------ shared bits
-function Dialog({ open, onClose, label, wide, children }: { open: boolean; onClose: () => void; label: string; wide?: boolean; children: React.ReactNode }) {
+export function Dialog({ open, onClose, label, wide, children }: { open: boolean; onClose: () => void; label: string; wide?: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -105,6 +106,10 @@ export function ProblemList({ mine = false, topic: fixedTopic }: { mine?: boolea
           <b>{all.filter((c) => passed[c.id]).length}<span>/{all.length}</span></b>
           <span>Solved</span>
         </div>
+        <div className="pstat">
+          <b>{all.reduce((n, c) => n + (passed[c.id] ? passed[c.id].stars ?? 1 : 0), 0)}<span>/{all.length * 3}</span></b>
+          <span>Stars</span>
+        </div>
       </div>
       <div className="plist-filters">
         <input className="search" placeholder="Search problems, topics or ideas, e.g. queue, Uber, sharding" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search problems" />
@@ -121,25 +126,32 @@ export function ProblemList({ mine = false, topic: fixedTopic }: { mine?: boolea
           <option value="done">Solved</option>
         </select>
       </div>
-      <table className="ptable">
-        <thead>
-          <tr><th aria-label="Solved"></th><th>Problem</th><th>Topic</th><th>Difficulty</th><th></th></tr>
-        </thead>
-        <tbody>
-          {list.map((c) => (
-            <tr key={c.id}>
-              <td className="pdone">{passed[c.id] ? <span title="Solved" aria-label="Solved">✓</span> : null}</td>
-              <td>
+      <ul className="pgrid" aria-label="Problems">
+        {list.map((c) => {
+          const rec = passed[c.id]
+          const stars = rec ? rec.stars ?? 1 : 0
+          return (
+            <li key={c.id} className={`pcard d-${c.difficulty}-edge ${stars ? 'solved' : ''}`}>
+              <div className="pcard-top">
+                <span className={`diff d-${c.difficulty}`}>{c.difficulty}</span>
+                <span className="pcard-topic small muted">{c.topic}</span>
+                <Stars n={stars} size="sm" />
+              </div>
+              <h3 className="pcard-title">
                 <button className="ptitle" onClick={() => go(() => startChallenge(c.id))}>{c.title}</button>
-                <div className="ptags small">
-                  {custom.has(c.id) && <span className="ptag own">{c.author && c.author !== 'You' ? `by ${c.author}` : 'yours'}</span>}
-                  {(c.tags ?? c.concepts.slice(0, 3)).slice(0, 4).map((t) => <span key={t} className="ptag">{t}</span>)}
-                </div>
-              </td>
-              <td className="small muted">{c.topic}</td>
-              <td><span className={`diff d-${c.difficulty}`}>{c.difficulty}</span></td>
-              <td className="pacts">
-                <button className="btn small btn-accent" onClick={() => go(() => startChallenge(c.id))}>Solve</button>
+              </h3>
+              <p className="pcard-brief small">{c.brief}</p>
+              <div className="ptags small">
+                {custom.has(c.id) && <span className="ptag own">{c.author && c.author !== 'You' ? `by ${c.author}` : 'yours'}</span>}
+                {(c.tags ?? c.concepts.slice(0, 3)).slice(0, 4).map((t) => <span key={t} className="ptag">{t}</span>)}
+              </div>
+              <div className="pcard-targets small" aria-label="Targets">
+                <span title="p99 latency">≤ {c.targets.p99} ms</span>
+                <span title="Availability">{fmtPct(c.targets.availability, c.targets.availability >= 0.999 ? 2 : 1)}</span>
+                <span title="Monthly budget">{fmtMoney(c.targets.budget)}/mo</span>
+              </div>
+              <div className="pacts">
+                <button className="btn small btn-accent" onClick={() => go(() => startChallenge(c.id))}>{stars ? (stars < 3 ? 'Go for 3 stars' : 'Solve again') : 'Solve'}</button>
                 <button className="btn small" onClick={() => go(() => startGuide(c.id))}>Solution</button>
                 {custom.has(c.id) && (
                   <>
@@ -148,11 +160,11 @@ export function ProblemList({ mine = false, topic: fixedTopic }: { mine?: boolea
                     <button className="linkbtn small danger" onClick={() => remove(c.id)}>Delete</button>
                   </>
                 )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
       {!list.length && <p className="muted">No problems match. Clear a filter or try another word.</p>}
     </div>
   )

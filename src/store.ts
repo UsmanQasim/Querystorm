@@ -11,7 +11,9 @@ import { DEFAULT_EDGE, runDay, type DayReport } from './sim/engine'
 import { findLimit, steadyState, type LimitReport } from './sim/analysis'
 import { TEMPLATES, findChallenge, setCustomChallenges, uid, type Graph } from './sim/scenarios'
 import { parseSpec, type ChallengeSpec } from './sim/spec'
+import { decodeLinkText, parseDesign } from './ai/dsl'
 import { LESSONS } from './learn'
+import { gradeChallenge, type Grade } from './grade'
 import { useRoute } from './route'
 import type { ResultPayload } from './share'
 import {
@@ -24,7 +26,7 @@ type Snap = { nodes: SNode[]; edges: SEdge[] }
 export type View = '2d' | '3d' | 'split' | 'map'
 export type NoteColor = 'yellow' | 'pink' | 'blue' | 'green'
 export type NNode = Node<{ text: string; color: NoteColor; [k: string]: unknown }, 'note'>
-export interface PassRecord { at: number; cost: number; p99: number }
+export interface PassRecord { at: number; cost: number; p99: number; stars?: number }
 export interface Interview { startedAt: number; minutes: number; notes: Record<string, string>; finishedAt: number | null; challengeId?: string | null }
 export type Selection = { type: 'node' | 'edge'; id: string } | null
 export type DockTab = 'advisor' | 'cost' | 'chaos' | 'tests' | 'compare' | 'estimate' | 'challenge' | 'practice' | 'learn'
@@ -116,6 +118,11 @@ interface AppState {
   setResultView: (r: ResultPayload | null) => void
   submitOpen: boolean
   setSubmitOpen: (o: boolean) => void
+  /** the last "Check my design" result for the active challenge */
+  grade: Grade | null
+  grading: boolean
+  checkDesign: () => void
+  closeGrade: () => void
   lesson: { id: string; step: number } | null
   /** the board and chaos as a lesson step began, to show the learner what they changed */
   stepBase: { nodes: SNode[]; edges: SEdge[]; chaos: Chaos } | null
@@ -173,6 +180,7 @@ interface AppState {
 
   applyFix: (f: Fix) => void
   runDayTest: () => void
+  recordPass: (id: string, rec: PassRecord) => void
   runLimit: () => void
   saveVariant: (name: string) => void
   loadVariant: (id: string) => void
@@ -254,6 +262,20 @@ export const useApp = create<AppState>((set, get) => ({
   setResultView: (r) => set({ resultView: r }),
   submitOpen: false,
   setSubmitOpen: (o) => set({ submitOpen: o }),
+  grade: null,
+  grading: false,
+  checkDesign: () => {
+    const ch = findChallenge(get().challengeId)
+    if (!ch || get().grading) return
+    set({ grading: true, grade: null })
+    setTimeout(() => {
+      const s = get()
+      const g = gradeChallenge(ch, s.nodes, s.edges)
+      set({ grade: g, grading: false, dayReport: g.day })
+      if (g.stars > 0 && !s.guide) get().recordPass(ch.id, { at: Date.now(), cost: g.day.avgMonthlyCost, p99: g.day.dayP99, stars: g.stars })
+    }, 30)
+  },
+  closeGrade: () => set({ grade: null }),
   lesson: null,
   stepBase: null,
   intro: { tick: 0, added: [], changed: [], addedEdges: [], fresh: true },
@@ -505,6 +527,7 @@ export const useApp = create<AppState>((set, get) => ({
       selection: null,
       chaos: emptyChaos(),
       dayReport: null,
+      grade: null,
       limitReport: null,
       time: 9 * 3600,
       dockTab: keepDock ? s.dockTab : challengeId ? 'challenge' : s.dockTab === 'challenge' ? 'advisor' : s.dockTab,
@@ -631,6 +654,15 @@ export const useApp = create<AppState>((set, get) => ({
     get().showToast(`Inserted ${CATALOG[f.kind].label}`)
   },
 
+  recordPass: (id, rec) => {
+    const prev = get().passed[id]
+    // keep the cheapest passing design and the most stars ever earned
+    const best = prev && prev.cost < rec.cost ? prev : rec
+    const passed = { ...get().passed, [id]: { ...best, stars: Math.max(prev?.stars ?? 1, rec.stars ?? 1) } }
+    set({ passed })
+    saveJSON('querystorm:passed', passed)
+  },
+
   runDayTest: () => {
     set({ dayRunning: true, dockTab: get().challengeId ? 'challenge' : 'tests' })
     setTimeout(() => {
@@ -642,13 +674,7 @@ export const useApp = create<AppState>((set, get) => ({
       if (ch && !s.guide) {
         const t = ch.targets
         const ok = report.dayP99 <= t.p99 && report.dayAvailability >= t.availability && report.avgMonthlyCost <= t.budget && (!t.backlogSec || report.maxBacklogSec <= t.backlogSec) && ch.checks.every((k) => k.test({ nodes: s.nodes, edges: s.edges }))
-        if (ok) {
-          const prev = get().passed[ch.id]
-          const rec = { at: Date.now(), cost: report.avgMonthlyCost, p99: report.dayP99 }
-          const passed = { ...get().passed, [ch.id]: prev && prev.cost < rec.cost ? prev : rec }
-          set({ passed })
-          saveJSON('querystorm:passed', passed)
-        }
+        if (ok) get().recordPass(ch.id, { at: Date.now(), cost: report.avgMonthlyCost, p99: report.dayP99, stars: 1 })
       }
     }, 30)
   },
@@ -930,6 +956,19 @@ export function initFromUrlOrStorage() {
     } catch {
       st.showToast('That result link is damaged or incomplete.')
     }
+  }
+  // readable designs from AI tools and people: #d=<Querystorm text> or ?d=<text>
+  const d = location.hash.match(/#d=(.+)$/)?.[1] ?? new URLSearchParams(location.search).get('d')
+  if (d) {
+    const { design, warnings } = parseDesign(decodeLinkText(d))
+    if (design.nodes.length) {
+      st.setProvider(design.provider)
+      st.loadGraph(design, { title: design.title })
+      useApp.setState({ past: [] })
+      st.showToast(warnings.length ? `Design opened, with ${warnings.length} note${warnings.length > 1 ? 's' : ''}: ${warnings[0]}` : `Opened: ${design.title}`)
+      return
+    }
+    st.showToast('That design link has no components in it.')
   }
   const m = location.hash.match(/#g=(.+)$/)
   if (m) {

@@ -57,3 +57,41 @@ export function untangle<T extends G>(g: T): T {
   }
   return { ...g, nodes: g.nodes.map((n) => ({ ...n, position: { x: n.position.x, y: at.get(n.id)! } })) }
 }
+
+/**
+ * Lay out a graph left to right in the order requests flow: each box one column
+ * right of its furthest parent, each column a stack centred on the same line.
+ * Used for designs that arrive without positions (text, AI tools).
+ */
+export function autoLayout<T extends { nodes: GraphNode[]; edges: { source: string; target: string }[] }>(g: T): T {
+  const rank = new Map<string, number>(g.nodes.map((n) => [n.id, 0]))
+  for (let pass = 0; pass < g.nodes.length; pass++) {
+    let changed = false
+    for (const e of g.edges) {
+      const r = (rank.get(e.source) ?? 0) + 1
+      if (rank.has(e.target) && r > (rank.get(e.target) ?? 0) && r < g.nodes.length) {
+        rank.set(e.target, r)
+        changed = true
+      }
+    }
+    if (!changed) break
+  }
+  const cols = new Map<number, GraphNode[]>()
+  for (const n of g.nodes) {
+    const r = rank.get(n.id) ?? 0
+    if (!cols.has(r)) cols.set(r, [])
+    cols.get(r)!.push(n)
+  }
+  const GAP = 40
+  const pos = new Map<string, { x: number; y: number }>()
+  cols.forEach((list, r) => {
+    const hs = list.map((n) => nodeHeight(n.data.kind))
+    const total = hs.reduce((a, b) => a + b, 0) + GAP * (list.length - 1)
+    let y = -total / 2
+    list.forEach((n, i) => {
+      pos.set(n.id, { x: r * COL_W, y: Math.round(y) })
+      y += hs[i] + GAP
+    })
+  })
+  return { ...g, nodes: g.nodes.map((n) => ({ ...n, position: pos.get(n.id)! })) }
+}

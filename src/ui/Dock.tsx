@@ -1,3 +1,4 @@
+import { Stars } from './Stars'
 import { useRoute } from '../route'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Advice } from '../sim/advisor'
@@ -38,7 +39,7 @@ export function MetricsStrip() {
   const bottleneck = nodes.find((n) => n.id === T.bottleneckId)
   const availBad = T.availability < 0.999
   return (
-    <div className="metrics">
+    <div className="metrics" role="region" aria-label="Live numbers" tabIndex={0}>
       <Metric label="requests per second" value={fmtNum(T.offered)} sub={T.errors > 0.5 ? `${fmtNum(T.success)} succeed` : undefined}>
         <Spark data={h((s) => s.rps)} color="var(--blue)" />
       </Metric>
@@ -383,6 +384,8 @@ function Targets() {
   const report = useApp((s) => s.dayReport)
   const running = useApp((s) => s.dayRunning)
   const runDayTest = useApp((s) => s.runDayTest)
+  const checkDesign = useApp((s) => s.checkDesign)
+  const grading = useApp((s) => s.grading)
   const setSubmitOpen = useApp((s) => s.setSubmitOpen)
   const nodes = useApp((s) => s.nodes)
   const edges = useApp((s) => s.edges)
@@ -391,7 +394,7 @@ function Targets() {
   const T = res?.totals
   const has = T && T.offered > 0
   const rows = [
-    { k: 'p99 latency', target: `≤ ${ch.targets.p99} ms`, now: T ? fmtMs(T.p99) : '—', ok: has && T!.availability > 0 && T!.p99 <= ch.targets.p99, day: report ? fmtMs(report.dayP99) : null, dayOk: report ? report.dayAvailability > 0 && report.dayP99 <= ch.targets.p99 : null },
+    { k: 'p99 latency', target: `≤ ${ch.targets.p99} ms`, now: T ? (T.availability > 0 ? fmtMs(T.p99) : 'nothing served') : '—', ok: has && T!.availability > 0 && T!.p99 <= ch.targets.p99, day: report ? fmtMs(report.dayP99) : null, dayOk: report ? report.dayAvailability > 0 && report.dayP99 <= ch.targets.p99 : null },
     { k: 'Availability', target: `≥ ${fmtPct(ch.targets.availability, 2)}`, now: T ? fmtPct(T.availability, 2) : '—', ok: has && T!.availability >= ch.targets.availability, day: report ? fmtPct(report.dayAvailability, 3) : null, dayOk: report ? report.dayAvailability >= ch.targets.availability : null },
     { k: 'Monthly cost', target: `≤ ${fmtMoney(ch.targets.budget)}`, now: T ? fmtMoney(T.monthlyCost) : '—', ok: has && T!.monthlyCost <= ch.targets.budget, day: report ? fmtMoney(report.avgMonthlyCost) : null, dayOk: report ? report.avgMonthlyCost <= ch.targets.budget : null },
   ]
@@ -410,12 +413,13 @@ function Targets() {
             <tr key={c.k}>
               <td>{c.k}</td>
               <td className="muted">{c.target}</td>
-              <td className={c.ok ? 'ok' : 'bad'}>{c.ok ? '✓' : '✗'} {c.now}</td>
+              <td className={!has ? 'muted' : c.ok ? 'ok' : 'bad'}>{!has ? '—' : `${c.ok ? '✓' : '✗'} ${c.now}`}</td>
               <td className={c.dayOk === null ? 'muted' : c.dayOk ? 'ok' : 'bad'}>{c.day === null ? '—' : `${c.dayOk ? '✓' : '✗'} ${c.day}`}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {!has && <p className="small muted">Connect the users to something that answers them and the numbers appear here.</p>}
       <h4>Design checks</h4>
       <ul className="checks">
         {checks.map((c) => (
@@ -423,7 +427,8 @@ function Targets() {
         ))}
       </ul>
       <div className="btnrow">
-        <button className="btn btn-accent" onClick={runDayTest} disabled={running}>{running ? 'Running a simulated day…' : 'Run the 24-hour test'}</button>
+        <button className="btn btn-accent" onClick={checkDesign} disabled={grading} title="Runs the 24-hour test, a zone outage and twice the traffic, and compares with the reference answer">{grading ? 'Checking…' : 'Check my design'}</button>
+        <button className="btn" onClick={runDayTest} disabled={running}>{running ? 'Running a simulated day…' : 'Run the 24-hour test'}</button>
         <button className="btn" onClick={() => setSubmitOpen(true)} title="Make a link with your design, notes and scores">Send to interviewer</button>
         {report && <span className={`verdict ${passed ? 'ok' : 'bad'}`}>{passed ? 'Passed' : 'Not passing yet. Fix the rows marked ✗.'}</span>}
       </div>
@@ -437,10 +442,12 @@ function ActiveChallenge() {
   const startGuide = useApp((s) => s.startGuide)
   const [hints, setHints] = useState(0)
   const ch = findChallenge(challengeId)!
+  const rec = useApp((s) => s.passed[ch.id])
+  const best = rec ? rec.stars ?? 1 : 0
   return (
     <div className="challenge">
       <div className="ch-brief">
-        <div className="ch-top"><b>{ch.title}</b><span className={`diff d-${ch.difficulty}`}>{ch.difficulty}</span></div>
+        <div className="ch-top"><b>{ch.title}</b><span className="ch-top-r">{best > 0 && <Stars n={best} size="sm" />}<span className={`diff d-${ch.difficulty}`}>{ch.difficulty}</span></span></div>
         <p className="small">{ch.brief}</p>
         <CaseLink id={ch.id} />
         <div className="concepts">{ch.concepts.map((k) => <span key={k}>{k}</span>)}</div>

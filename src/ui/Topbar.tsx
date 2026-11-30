@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { TEMPLATES, allChallenges } from '../sim/scenarios'
 import { patternFactor } from '../sim/engine'
 import { PROVIDERS } from '../sim/catalog'
@@ -8,6 +8,8 @@ import { dayNumber, fmtClock } from '../format'
 import { useApp, type View } from '../store'
 import { PracticeTimer } from './Practice'
 import { exportBoardPng } from '../exportImage'
+import { copyDesignText, copyMermaid } from '../aiBoard'
+import { TextImport } from './TextImport'
 import { useDrawer } from '../layout'
 
 const Chevron = () => (
@@ -69,6 +71,8 @@ const SPEEDS = [
 ]
 
 export function Topbar() {
+  const [textOpen, setTextOpen] = useState(false)
+  const closeText = useCallback(() => setTextOpen(false), [])
   const title = useApp((s) => s.title)
   const saveStatus = useApp((s) => s.saveStatus)
   const setTitle = useApp((s) => s.setTitle)
@@ -177,10 +181,15 @@ export function Topbar() {
               <button className="menu-item" onClick={() => { exportBoardPng(); close() }}><b>Save board as image</b><span>A PNG of the whiteboard, for slides, notes or a write-up.</span></button>
               <button className="menu-item" onClick={() => { exportJson(); close() }}><b>Export JSON</b><span>Download this design as a file you can import later.</span></button>
               <button className="menu-item" onClick={() => { fileRef.current?.click(); close() }}><b>Import JSON</b><span>Open a design file.</span></button>
+              <div className="menu-sep" role="separator" />
+              <button className="menu-item" onClick={() => { copyDesignText(); close() }}><b>Copy as text for AI</b><span>A short text version ChatGPT, Claude or Cursor can read, change and send back.</span></button>
+              <button className="menu-item" onClick={() => { copyMermaid(); close() }}><b>Copy as flowchart</b><span>Mermaid, with live numbers. Renders in GitHub, Notion and most AI chats.</span></button>
+              <button className="menu-item" onClick={() => { setTextOpen(true); close() }}><b>Open design text</b><span>Paste a design an AI assistant wrote, or connect your assistant.</span></button>
             </>
           )}
         </Menu>
         <MoreMenu onImport={() => fileRef.current?.click()} />
+        <TextImport open={textOpen} onClose={closeText} />
         <input
           ref={fileRef}
           type="file"
@@ -213,6 +222,8 @@ function MoreMenu({ onImport }: { onImport: () => void }) {
           <button className="menu-item" onClick={() => { exportBoardPng(); done() }}><b>Save board as image</b></button>
           <button className="menu-item" onClick={() => { s.exportJson(); done() }}><b>Export JSON</b></button>
           <button className="menu-item" onClick={() => { onImport(); done() }}><b>Import JSON</b></button>
+          <button className="menu-item" onClick={() => { copyDesignText(); done() }}><b>Copy as text for AI</b></button>
+          <button className="menu-item" onClick={() => { copyMermaid(); done() }}><b>Copy as flowchart</b></button>
         </>
         return (
           <>

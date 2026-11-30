@@ -30,6 +30,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
         navigateFallback: 'index.html',
+        // the API, MCP endpoint and plain-text docs are never the app
+        navigateFallbackDenylist: [/^\/api\//, /\.(txt|json|md)$/],
       },
     }),
   ],

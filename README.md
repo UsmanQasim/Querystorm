@@ -9,11 +9,11 @@
 Sketch an architecture on a whiteboard, then watch traffic, latency, outages and the monthly bill react, live.
 Free, open source, runs entirely in your browser.
 
-**[Open Querystorm](https://querystorm.vercel.app/)** · [Watch the 70-second demo](docs/querystorm-demo.mp4) · [How it works](docs/ARCHITECTURE.md)
+**[Open Querystorm](https://querystorm.vercel.app/)** · [Use it from AI assistants](docs/AI.md) · [Watch the 70-second demo](docs/querystorm-demo.mp4) · [How it works](docs/ARCHITECTURE.md)
 
 [![CI](https://github.com/UsmanQasim/Querystorm/actions/workflows/ci.yml/badge.svg)](https://github.com/UsmanQasim/Querystorm/actions/workflows/ci.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-2457c5)](LICENSE)
-![No backend](https://img.shields.io/badge/backend-none-2f8a4c)
+![MCP server](https://img.shields.io/badge/MCP-server-2f8a4c)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Works offline](https://img.shields.io/badge/PWA-works%20offline-6b4fbb)
 
@@ -30,7 +30,7 @@ Most system design practice is reading. You draw boxes, you say "add a cache", a
 - **Break it**: lose a zone, lose a whole region, kill a node, cut a link, add latency, multiply traffic by ten, flush every cache.
 - **See the bill**: per-component monthly cost with tiered data transfer, and a cost tab that finds reserved, spot, ARM and billing-model savings.
 - **Read how real systems work**: 23 case studies (Netflix, Amazon Prime Day, Discord, Instagram, Figma, Dropbox, Uber, WhatsApp, Slack, Stripe, Shopify, Cloudflare, LinkedIn, Meta, Twitter, YouTube, Google Spanner, GitHub, Airbnb, Notion, Pinterest, Lyft, Zoom), each explained in plain words from the company's own engineering posts, with the key numbers, every source linked, and a board you can run.
-- **Practise** 115 problems, from a pastebin to a bank ledger, each with targets, design checks and a step-by-step reference solution. Filter by topic and difficulty, and track what you've solved.
+- **Practise** 115 problems, from a pastebin to a bank ledger, each with targets, design checks and a step-by-step reference solution. Live meters show where you stand while you build; *Check my design* grades you with up to three stars (meet the targets, survive a zone outage, handle twice the traffic), compares you with the reference answer and lists the trade-offs you made.
 - **Learn** one idea at a time: a course of 24 lessons in six modules, from following one request to building a URL shortener and a photo-sharing app end to end. Topics include latency, capacity estimates, scaling up vs out, caching, read replicas, sharding, search indexes, consistency, zone and region outages, slow dependencies, retries, rate limits, queues, pub/sub, streams, CDNs, serverless and cost. Each lesson has a broken system to fix and live checks, steps animate in, and the board can be viewed in 3D.
 - **Interview** with it: write your own challenge from a board, send it as a link, and get the candidate's design, scores and notes back as a link. No accounts, no server.
 
@@ -65,6 +65,32 @@ Most system design practice is reading. You draw boxes, you say "add a cache", a
 | Sharing | Autosave, share links that hold the whole design, JSON import and export, PNG export of the board, and a Markdown design doc with your notes. |
 | Anywhere | Works on phones and tablets, installs as an app, and keeps working offline after the first visit. |
 
+## Use it from any AI assistant
+
+Querystorm is built to be used by AI assistants as well as people. An assistant writes the design as a few lines of text, Querystorm simulates it, and the user gets the numbers, what happens in a zone or region outage, the breaking point, the monthly cost, plain-language pros and cons, a Mermaid flowchart and a live link to the animated design.
+
+```
+users: client @nyc users=200k rpm=2
+users -> cdn -> lb -> api -> redis [reads] -> postgres
+api -> postgres [writes]
+```
+
+**MCP server** (Claude, ChatGPT, Cursor, VS Code, Windsurf and any other MCP client), free with no key:
+
+```json
+{ "mcpServers": { "querystorm": { "url": "https://querystorm.vercel.app/api/mcp" } } }
+```
+
+Claude Code: `claude mcp add --transport http querystorm https://querystorm.vercel.app/api/mcp`
+
+Tools: `simulate_design`, `compare_designs`, `design_language`, `example_designs`.
+
+**HTTP API**: `GET /api/simulate?d=<design>&format=markdown`, `POST /api/compare` with `{"designs": [...]}`, described in [`openapi.json`](public/openapi.json).
+
+**A plain link**, for assistants with no tools: [`querystorm.vercel.app/#d=users+->+lb+->+api+->+redis+->+postgres`](https://querystorm.vercel.app/#d=users+->+lb+->+api+->+redis+->+postgres)
+
+In the app, *File → Copy as text for AI* and *Copy as flowchart* go the other way. Setup for each client, the syntax and examples are in [docs/AI.md](docs/AI.md) and [llms-full.txt](public/llms-full.txt).
+
 ## Run it
 
 ```bash
@@ -80,7 +106,7 @@ Node 20 or newer.
 
 ## Deploy your own
 
-It is a static site with no backend, database or keys.
+It is a static site plus three small serverless functions for the AI API (`api/`), with no database or keys.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FUsmanQasim%2FQuerystorm)
 
@@ -110,6 +136,8 @@ src/share.ts      challenge links and result links
 src/learn.ts      the lessons and course modules
 src/library/      the company case studies: text, key numbers and sources
 src/route.ts      the three pages: #/learn, #/library, #/lab
+src/ai/           Querystorm text, reports, the HTTP API and the MCP server
+api-src/          Vercel function entry points (bundled into api/ by npm run build)
 src/ui/           board, 3D model, world map, panels
 ```
 

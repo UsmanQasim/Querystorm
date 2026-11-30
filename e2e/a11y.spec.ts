@@ -44,7 +44,7 @@ for (const theme of ['light', 'dark'] as const) {
     expect(await audit(page)).toEqual([])
     await page.goto('/#/library/problems')
     if (theme === 'dark') await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
-    await expect(page.locator('.ptable')).toBeVisible()
+    await expect(page.locator('.pgrid')).toBeVisible()
     expect(await audit(page)).toEqual([])
     await page.goto('/#/library/create')
     if (theme === 'dark') await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
@@ -53,6 +53,23 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/#/learn')
     if (theme === 'dark') await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
     await expect(page.locator('.step-panel')).toBeVisible()
+    expect(await audit(page)).toEqual([])
+  })
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`a challenge and its result are accessible, ${theme} theme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+    await openApp(page, { hash: '#/library/problems' })
+    if (theme === 'dark') await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
+    await page.getByRole('textbox', { name: 'Search problems' }).fill('URL Shortener')
+    await page.locator('.pcard', { hasText: 'URL Shortener' }).first().getByRole('button', { name: 'Solve' }).click()
+    await expect(page.locator('.mission')).toBeVisible()
+    expect(await audit(page)).toEqual([])
+    // phones start with the card folded into a pill
+    if (await page.locator('.mission-pill').count()) await page.locator('.mission-pill').click()
+    await page.locator('.mission').getByRole('button', { name: 'Check my design' }).click()
+    await expect(page.getByRole('dialog', { name: /Your result/ })).toBeVisible()
     expect(await audit(page)).toEqual([])
   })
 }
