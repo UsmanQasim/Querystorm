@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { openDesignText } from '../aiBoard'
 import { useApp } from '../store'
 
-const MCP_URL = 'https://querystorm.vercel.app/api/mcp'
+import { MCP_URL } from '../site'
 
 const EXAMPLE = `title: Photo sharing
 users: client "People scrolling" @nyc users=400k rpm=2 reads=95% kb=300

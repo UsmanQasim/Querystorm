@@ -12,7 +12,8 @@ import { GLOBAL, getLocation } from '../sim/regions'
 import { emptyChaos } from '../sim/types'
 import { designLink, parseDesign, toMermaid, writeDesign, type Design } from './dsl'
 
-export const APP_URL = 'https://querystorm.vercel.app'
+import { SITE_URL } from '../site'
+export const APP_URL = SITE_URL
 
 export interface Report {
   title: string

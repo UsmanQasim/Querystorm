@@ -3,8 +3,7 @@ import { useApp } from '../store'
 import { designLink, writeDesign } from '../ai/dsl'
 import { DialogToast } from './Bank'
 
-export const MCP_URL = 'https://querystorm.vercel.app/api/mcp'
-const SITE = 'https://querystorm.vercel.app'
+import { MCP_URL, SITE_URL as SITE } from '../site'
 const TRY_PROMPT = 'Design a URL shortener for 10 million users and simulate it with Querystorm. Compare a cache with read replicas and show me the pros and cons of each.'
 
 const b64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s)))
