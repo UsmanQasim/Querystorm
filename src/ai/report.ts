@@ -40,7 +40,8 @@ export interface Report {
 
 const pct = (x: number, d = 2) => `${(x * 100).toFixed(d)}%`
 const ms = (x: number) => (x >= 1000 ? `${(x / 1000).toFixed(2)} s` : `${Math.round(x)} ms`)
-const usd = (x: number) => (x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e4 ? `$${Math.round(x / 1000)}k` : `$${Math.round(x).toLocaleString('en-US')}`)
+// under $100 keeps cents, so a per-million price of $0.42 is not shown as $0
+const usd = (x: number) => (x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e4 ? `$${Math.round(x / 1000)}k` : x >= 100 ? `$${Math.round(x).toLocaleString('en-US')}` : `$${x.toFixed(2)}`)
 const rps = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${(x / 1e3).toFixed(1)}k` : `${Math.round(x)}`)
 const r = (x: number, d = 1) => Math.round(x * 10 ** d) / 10 ** d
 const NO_BUSY = new Set(['lb', 'gateway', 'waf', 'queue', 'pubsub', 'dns', 'cdn', 'edgefn', 'auth', 'client'])

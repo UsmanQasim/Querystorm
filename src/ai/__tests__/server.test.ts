@@ -81,3 +81,14 @@ describe('published AI docs', () => {
     expect(server.remotes[0].url).toBe('https://querystorm.vercel.app/api/mcp')
   })
 })
+
+describe('money in reports', () => {
+  it('shows small amounts in cents instead of rounding them to $0', async () => {
+    const { simulateText } = await import('../report')
+    const r = simulateText('users: client @nyc users=200k rpm=2\nusers -> lb -> api -> redis [reads] -> postgres\napi -> postgres [writes]')
+    const line = r.pros.find((p) => p.includes('per million'))
+    expect(line).toBeDefined()
+    expect(line).not.toMatch(/\(\$0 per million/)
+    expect(line).toMatch(/\(\$\d+\.\d{2} per million/)
+  })
+})
