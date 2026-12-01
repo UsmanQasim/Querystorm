@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { LESSONS, LESSON_ORDER, MODULES, lessonModule, type Lesson } from '../learn'
 import { useRoute } from '../route'
-import { useApp, useSim } from '../store'
+import { stepBuild, useApp, useSim } from '../store'
+import { explainParts } from '../buildUp'
 import { fmtClock, fmtMoney, fmtMs, fmtNum, fmtPct } from '../format'
 import { LOCATIONS } from '../sim/regions'
 import { FlowCanvas } from './FlowCanvas'
@@ -296,6 +297,7 @@ const Stat = ({ k, v, bad }: { k: string; v: string; bad?: boolean }) => (
 
 function StepPanel({ lesson, step, done, onFinish }: { lesson: Lesson; step: number; done: Set<string>; onFinish: (id: string) => void }) {
   const lessonTo = useApp((s) => s.lessonTo)
+  const build = useApp((s) => s.lesson?.build ?? null)
   const nodes = useApp((s) => s.nodes)
   const edges = useApp((s) => s.edges)
   const chaos = useApp((s) => s.chaos)
@@ -334,6 +336,7 @@ function StepPanel({ lesson, step, done, onFinish }: { lesson: Lesson; step: num
     }
     return []
   }, [st, step, lesson, stepBase, nodes, edges, chaos])
+  if (build) return <BuildPanel lesson={lesson} step={step} shown={build.shown} total={build.total} dir={dir} />
   return (
     <aside className="step-panel" aria-label="Lesson step">
       <div className="step-card">
@@ -391,6 +394,56 @@ function StepPanel({ lesson, step, done, onFinish }: { lesson: Lesson; step: num
           </ul>
         </div>
       )}
+    </aside>
+  )
+}
+
+/** While a step's board is being put together: what was just added, and why. */
+function BuildPanel({ lesson, step, shown, total, dir }: { lesson: Lesson; step: number; shown: number; total: number; dir: 'fwd' | 'back' }) {
+  const lessonBuild = useApp((s) => s.lessonBuild)
+  const sb = useMemo(() => stepBuild(lesson, step), [lesson, step])
+  if (!sb) return null
+  const notes = explainParts(sb.full, sb.groups[shown - 1] ?? [])
+  const names = (g: string[]) => explainParts(sb.full, g).map((p) => p.label)
+  const list = (xs: string[]) => (xs.length <= 2 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+  const nextNames = shown < total ? names(sb.groups[shown]) : []
+  const heading = shown === 1 && !sb.prev ? `Start with ${list(notes.map((p) => p.label))}` : `Add ${list(notes.map((p) => p.label))}`
+  return (
+    <aside className="step-panel" aria-label="Lesson step">
+      <div className="step-card">
+        <div className="step-top">
+          <span className="small muted">Step {step + 1} of {lesson.steps.length} · {lesson.steps[step].title}</span>
+          <span className="pill pill-data">Building</span>
+        </div>
+        <ol className="build-track" aria-label={`Part ${shown} of ${total}`}>
+          {sb.groups.map((g, i) => (
+            <li key={g.join()} className={i < shown - 1 ? 'done' : i === shown - 1 ? 'on' : ''}>
+              <span aria-hidden>{i < shown - 1 ? '✓' : i + 1}</span>{list(names(g))}
+            </li>
+          ))}
+        </ol>
+        <div key={`${lesson.id}-${step}-${shown}`} className={`step-anim ${dir}`}>
+          <h2>{heading}</h2>
+          <ul className="build-parts">
+            {notes.map((p) => (
+              <li key={p.id}>
+                <div className="bp-head"><b>{p.label}</b>{p.kind !== p.label && <span className="small muted">{p.kind}</span>}</div>
+                <p>{p.what}</p>
+                {p.links && <p className="small">{p.links}</p>}
+                {p.why && <p className="small muted"><b>Why it is here: </b>{p.why}</p>}
+              </li>
+            ))}
+          </ul>
+          {shown < total && <p className="small muted">The numbers on the board are live: watch what changes as each part arrives.</p>}
+        </div>
+        <div className="step-nav">
+          <button className="btn" onClick={() => lessonBuild(-1)} disabled={step === 0 && shown === 1}>← Back</button>
+          <button className="btn btn-accent" onClick={() => lessonBuild(1)}>
+            {shown + 1 < total ? `Next: add ${list(nextNames)}` : `Next: add ${list(nextNames)} and see it run`}
+          </button>
+        </div>
+        <button className="linkbtn small build-skip" onClick={() => lessonBuild('all')}>Show the whole board now</button>
+      </div>
     </aside>
   )
 }

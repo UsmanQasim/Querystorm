@@ -184,7 +184,8 @@ export function Topbar() {
               <div className="menu-sep" role="separator" />
               <button className="menu-item" onClick={() => { copyDesignText(); close() }}><b>Copy as text for AI</b><span>A short text version ChatGPT, Claude or Cursor can read, change and send back.</span></button>
               <button className="menu-item" onClick={() => { copyMermaid(); close() }}><b>Copy as flowchart</b><span>Mermaid, with live numbers. Renders in GitHub, Notion and most AI chats.</span></button>
-              <button className="menu-item" onClick={() => { setTextOpen(true); close() }}><b>Open design text</b><span>Paste a design an AI assistant wrote, or connect your assistant.</span></button>
+              <button className="menu-item" onClick={() => { setTextOpen(true); close() }}><b>Open design text</b><span>Paste a design an AI assistant wrote and run it.</span></button>
+              <button className="menu-item" onClick={() => { useApp.getState().setAiOpen(true); close() }}><b>Ask an AI about this board</b><span>Open Claude or ChatGPT with this design, or connect your assistant.</span></button>
             </>
           )}
         </Menu>

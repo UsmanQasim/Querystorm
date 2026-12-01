@@ -9,6 +9,9 @@ import { buildResult, challengeLink, copyText, resultLink, type ResultPayload } 
 import { fmtMoney, fmtMs, fmtPct } from '../format'
 import { useApp, useSim } from '../store'
 import { Stars } from './Stars'
+import { MiniBoard } from './MiniBoard'
+import { parseDesign } from '../ai/dsl'
+import { useRoute } from '../route'
 
 // ------------------------------------------------------------------ shared bits
 export function Dialog({ open, onClose, label, wide, children }: { open: boolean; onClose: () => void; label: string; wide?: boolean; children: React.ReactNode }) {
@@ -28,7 +31,7 @@ export function Dialog({ open, onClose, label, wide, children }: { open: boolean
 }
 
 /** the app toast sits under the modal's top layer, so modals show their own copy */
-function DialogToast() {
+export function DialogToast() {
   const toast = useApp((s) => s.toast)
   return toast ? <div className="bank-toast" role="status">{toast}</div> : null
 }
@@ -448,12 +451,50 @@ export function ChallengeEditor() {
     else showToast('Saved to your problems')
   }
   const hasShape = d.steps.length > 0 || (d.base?.nodes.length ?? 0) > 0
+  const [stage, setStage] = useState(0)
+  const [pasted, setPasted] = useState('')
+  const [pasteNote, setPasteNote] = useState<string | null>(null)
+  const go = useRoute((s) => s.go)
+  const lastBoard = d.steps.length ? d.steps[d.steps.length - 1].board : d.base ? compileSpec(d.base).build(d.base.steps.length - 1) : null
+  const stages = [
+    { title: 'The problem', hint: 'What candidates read', done: !!d.title.trim() && !!d.brief.trim() },
+    { title: 'Reference answer', hint: 'Your solution, step by step', done: hasShape },
+    { title: 'Targets and checks', hint: 'What counts as solved', done: hasShape && !!test },
+    { title: 'Test and share', hint: 'Check it, then send it', done: !!test?.ok },
+  ]
+  const ready = [
+    { label: 'A title', ok: !!d.title.trim() },
+    { label: 'A brief that says who the users are', ok: d.brief.trim().length >= 40 },
+    { label: 'At least one captured step', ok: hasShape },
+    { label: 'The reference answer passes', ok: !!test?.ok },
+  ]
+  const addPasted = () => {
+    const { design, warnings } = parseDesign(pasted)
+    if (!design.nodes.length) {
+      setPasteNote(warnings[0] ?? 'No components found in that text.')
+      return
+    }
+    set({ steps: [...d.steps, { title: stepTitle || design.title || `Step ${d.steps.length + 1}`, why: stepWhy, board: { nodes: design.nodes, edges: design.edges } }] })
+    setPasted('')
+    setStepTitle('')
+    setStepWhy('')
+    setPasteNote(warnings.length ? `Added, with notes: ${warnings.slice(0, 2).join('; ')}` : 'Added as a step.')
+  }
+  const nav = (
+    <div className="ed2-nav">
+      <button className="btn" onClick={() => setStage(stage - 1)} disabled={stage === 0}>← Back</button>
+      {stage < stages.length - 1 && <button className="btn btn-accent" onClick={() => setStage(stage + 1)}>Next: {stages[stage + 1].title}</button>}
+    </div>
+  )
   return (
-    <div className="editor">
-      <section className="ed-intro">
-        <p>Build the reference answer on the board, capture it here as one or more steps, then set targets and checks. Candidates get a link that opens the brief with only the users on the board, and send you back a result link.</p>
+    <div className="editor ed2">
+      <header className="ed2-head">
+        <div>
+          <h2>Create a challenge</h2>
+          <p className="muted">Write the problem, capture your answer from the board, set what counts as solved, and send candidates a link. They open it with only the users on the board and send you back a graded result.</p>
+        </div>
         <div className="btnrow">
-          <button className="btn small" onClick={() => { localStorage.removeItem('querystorm:draft'); setD(EMPTY); setTest(null) }}>New challenge</button>
+          <button className="btn small" onClick={() => { localStorage.removeItem('querystorm:draft'); setD(EMPTY); setTest(null); setStage(0) }}>New challenge</button>
           <button className="btn small" onClick={() => fileRef.current?.click()}>Open JSON</button>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => {
             const f = e.target.files?.[0]
@@ -461,96 +502,174 @@ export function ChallengeEditor() {
             e.target.value = ''
           }} />
         </div>
-      </section>
+      </header>
 
-      <section className="ed-grid">
-        <div className="ed-col">
-          <h4>The problem</h4>
-          <label className="field"><span>Title</span><input value={d.title} onChange={(e) => set({ title: e.target.value })} placeholder="Design a URL shortener" /></label>
-          <label className="field"><span>Difficulty</span>
-            <select value={d.difficulty} onChange={(e) => set({ difficulty: e.target.value as Difficulty })}>{DIFFS.map((x) => <option key={x}>{x}</option>)}</select>
-          </label>
-          <label className="field"><span>Topic</span>
-            <input list="ed-topics" value={d.topic} onChange={(e) => set({ topic: e.target.value })} />
-            <datalist id="ed-topics">{TOPICS.map((t) => <option key={t} value={t} />)}</datalist>
-          </label>
-          <label className="field"><span>Tags</span><input value={d.tags} onChange={(e) => set({ tags: e.target.value })} placeholder="cache, read-heavy" /></label>
-          <label className="field"><span>Your name</span><input value={d.author} onChange={(e) => set({ author: e.target.value })} placeholder="Shown to candidates" /></label>
-          <label className="field field-top"><span>Brief</span><textarea rows={4} value={d.brief} onChange={(e) => set({ brief: e.target.value })} placeholder="Who the users are, how many, what they do, and what matters most." /></label>
-          <label className="field field-top"><span>Hints</span><textarea rows={3} value={d.hints} onChange={(e) => set({ hints: e.target.value })} placeholder="One per line. Candidates reveal them one at a time." /></label>
-        </div>
+      <ol className="ed2-rail" aria-label="Steps">
+        {stages.map((st, i) => (
+          <li key={st.title}>
+            <button className={`${i === stage ? 'on' : ''} ${st.done ? 'done' : ''}`} aria-current={i === stage ? 'step' : undefined} onClick={() => setStage(i)}>
+              <span className="ed2-num" aria-hidden>{st.done ? '✓' : i + 1}</span>
+              <span><b>{st.title}</b><em>{st.hint}</em></span>
+            </button>
+          </li>
+        ))}
+      </ol>
 
-        <div className="ed-col">
-          <h4>The reference answer</h4>
-          <p className="small muted">On the board now: {boardSize} {boardSize === 1 ? 'part' : 'parts'}, {usersOnBoard} {usersOnBoard === 1 ? 'group' : 'groups'} of users.</p>
-          <div className="ed-start">
-            <b className="small">Starting board</b>
-            <span className="small muted">{d.start ? `${d.start.nodes.length} parts captured` : 'Only the users from the first step'}</span>
-            <button className="btn small" onClick={() => set({ start: snap() })} disabled={!boardSize}>Use the board</button>
-            {d.start && <button className="linkbtn small" onClick={() => set({ start: null })}>Reset</button>}
-          </div>
-          <ol className="ed-steps">
-            {d.steps.map((s, i) => (
-              <li key={i}>
-                <div><b>{s.title || `Step ${i + 1}`}</b><span className="small muted"> {s.board.nodes.length} parts</span></div>
-                <p className="small">{s.why}</p>
-                <div className="btnrow">
-                  <button className="linkbtn small" onClick={() => { loadGraph(s.board as Graph, { title: `Editing: ${d.title || 'challenge'}`, keepDock: true }); close() }}>Show on board</button>
-                  <button className="linkbtn small" onClick={() => set({ steps: d.steps.map((x, j) => (j === i ? { ...x, board: snap() } : x)) })}>Replace with board</button>
-                  <button className="linkbtn small danger" onClick={() => set({ steps: d.steps.filter((_, j) => j !== i) })}>Remove</button>
+      <div className="ed2-body">
+        <section className="ed2-main" aria-label={stages[stage].title}>
+          {stage === 0 && (
+            <div className="ed2-stage">
+              <label className="field-stack"><span>Title</span><input value={d.title} onChange={(e) => set({ title: e.target.value })} placeholder="Design a URL shortener" /></label>
+              <div className="field-stack">
+                <span id="ed-diff">Difficulty</span>
+                <div className="seg ed2-diff" role="radiogroup" aria-labelledby="ed-diff">
+                  {DIFFS.map((x) => <button key={x} role="radio" aria-checked={d.difficulty === x} className={`${d.difficulty === x ? 'on' : ''} d-${x}`} onClick={() => set({ difficulty: x })}>{x}</button>)}
                 </div>
-              </li>
-            ))}
-          </ol>
-          {!d.steps.length && d.base && <p className="small muted">Using the {d.base.steps.length} saved solution steps. Capture new ones to replace them.</p>}
-          <div className="ed-addstep">
-            <input value={stepTitle} onChange={(e) => setStepTitle(e.target.value)} placeholder={`Step ${d.steps.length + 1} title, e.g. Add a cache`} aria-label="Step title" />
-            <textarea rows={2} value={stepWhy} onChange={(e) => setStepWhy(e.target.value)} placeholder="Why this step, in a sentence or two" aria-label="Why this step" />
-            <button className="btn small btn-accent" disabled={!boardSize} onClick={() => { set({ steps: [...d.steps, { title: stepTitle, why: stepWhy, board: snap() }] }); setStepTitle(''); setStepWhy('') }}>Capture the board as step {d.steps.length + 1}</button>
+              </div>
+              <div className="ed2-row">
+                <label className="field-stack"><span>Topic</span>
+                  <input list="ed-topics" value={d.topic} onChange={(e) => set({ topic: e.target.value })} />
+                  <datalist id="ed-topics">{TOPICS.map((t) => <option key={t} value={t} />)}</datalist>
+                </label>
+                <label className="field-stack"><span>Tags</span><input value={d.tags} onChange={(e) => set({ tags: e.target.value })} placeholder="cache, read-heavy" /></label>
+              </div>
+              <label className="field-stack"><span>Brief <em className="muted">{d.brief.trim().length} characters</em></span><textarea rows={5} value={d.brief} onChange={(e) => set({ brief: e.target.value })} placeholder="Who the users are, how many, what they do, and what matters most." /></label>
+              <label className="field-stack"><span>Hints <em className="muted">one per line; candidates reveal them one at a time</em></span><textarea rows={3} value={d.hints} onChange={(e) => set({ hints: e.target.value })} placeholder="Most requests are reads of the same few items." /></label>
+              <label className="field-stack"><span>Your name</span><input value={d.author} onChange={(e) => set({ author: e.target.value })} placeholder="Shown to candidates" /></label>
+              {nav}
+            </div>
+          )}
+
+          {stage === 1 && (
+            <div className="ed2-stage">
+              <ol className="ed2-howto">
+                <li>Build your answer in the simulator, one improvement at a time.</li>
+                <li>After each improvement, come back and capture the board as a step, with a sentence on why.</li>
+                <li>Candidates start from the users alone, unless you capture a different starting board.</li>
+              </ol>
+              <div className="ed2-boardnow">
+                <span>On the board now: <b>{boardSize} {boardSize === 1 ? 'part' : 'parts'}</b>, {usersOnBoard} {usersOnBoard === 1 ? 'group' : 'groups'} of users.</span>
+                <button className="btn small" onClick={() => go({ page: 'lab' })}>Open the simulator</button>
+              </div>
+              <ol className="ed-steps ed2-steps">
+                <li className="ed2-start">
+                  <div><b>Starting board</b><span className="small muted"> {d.start ? `${d.start.nodes.length} parts captured` : 'only the users from the first step'}</span></div>
+                  <div className="btnrow">
+                    <button className="linkbtn small" onClick={() => set({ start: snap() })} disabled={!boardSize}>Use the board</button>
+                    {d.start && <button className="linkbtn small" onClick={() => set({ start: null })}>Reset</button>}
+                  </div>
+                </li>
+                {d.steps.map((s, i) => (
+                  <li key={i}>
+                    <div><b>{i + 1}. {s.title || `Step ${i + 1}`}</b><span className="small muted"> {s.board.nodes.length} parts</span></div>
+                    {s.why && <p className="small">{s.why}</p>}
+                    <div className="btnrow">
+                      <button className="linkbtn small" onClick={() => { loadGraph(s.board as Graph, { title: `Editing: ${d.title || 'challenge'}`, keepDock: true }); close(); go({ page: 'lab' }) }}>Show on board</button>
+                      <button className="linkbtn small" onClick={() => set({ steps: d.steps.map((x, j) => (j === i ? { ...x, board: snap() } : x)) })}>Replace with board</button>
+                      <button className="linkbtn small danger" onClick={() => set({ steps: d.steps.filter((_, j) => j !== i) })}>Remove</button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              {!d.steps.length && d.base && <p className="small muted">Using the {d.base.steps.length} saved solution steps. Capture new ones to replace them.</p>}
+              <div className="ed-addstep">
+                <b className="small">Step {d.steps.length + 1}</b>
+                <input value={stepTitle} onChange={(e) => setStepTitle(e.target.value)} placeholder={`Step ${d.steps.length + 1} title, e.g. Add a cache`} aria-label="Step title" />
+                <textarea rows={2} value={stepWhy} onChange={(e) => setStepWhy(e.target.value)} placeholder="Why this step, in a sentence or two" aria-label="Why this step" />
+                <button className="btn small btn-accent" disabled={!boardSize} onClick={() => { set({ steps: [...d.steps, { title: stepTitle, why: stepWhy, board: snap() }] }); setStepTitle(''); setStepWhy('') }}>Capture the board as step {d.steps.length + 1}</button>
+                <details className="ed2-paste">
+                  <summary className="small">Or paste a design an AI assistant wrote</summary>
+                  <textarea rows={4} value={pasted} onChange={(e) => { setPasted(e.target.value); setPasteNote(null) }} aria-label="Design text" placeholder={'users: client @nyc users=200k rpm=2\nusers -> lb -> api -> redis [reads] -> postgres\napi -> postgres [writes]'} spellCheck={false} />
+                  <button className="btn small" disabled={!pasted.trim()} onClick={addPasted}>Add the text as step {d.steps.length + 1}</button>
+                  {pasteNote && <p className="small muted" role="status">{pasteNote}</p>}
+                </details>
+              </div>
+              {nav}
+            </div>
+          )}
+
+          {stage === 2 && (
+            <div className="ed2-stage">
+              <div className="ed2-targets">
+                <label className="tcard"><span>p99 latency</span><span className="unit-input"><input type="number" min={1} value={d.targets.p99} onChange={(e) => setT({ p99: Number(e.target.value) })} /> ms or less</span></label>
+                <label className="tcard"><span>Availability</span><span className="unit-input"><input type="number" min={50} max={100} step={0.1} value={+(d.targets.availability * 100).toFixed(2)} onChange={(e) => setT({ availability: Number(e.target.value) / 100 })} /> % or more</span></label>
+                <label className="tcard"><span>Budget</span><span className="unit-input">$ <input type="number" min={0} value={d.targets.budget} onChange={(e) => setT({ budget: Number(e.target.value) })} /> a month</span></label>
+                <label className="tcard"><span>Queue delay</span><span className="unit-input"><input type="number" min={0} value={d.targets.backlogSec} onChange={(e) => setT({ backlogSec: Number(e.target.value) })} /> s (0 = none)</span></label>
+              </div>
+              <div className="ed2-auto">
+                <button className="btn small" disabled={!hasShape} onClick={autoTargets}>Set targets from the reference answer</button>
+                <span className="small muted">{hasShape ? 'Runs your answer for a day and leaves a little headroom.' : 'Capture a step first.'}</span>
+              </div>
+              <h4>Design checks</h4>
+              <p className="small muted">Rules a design must follow beyond the numbers, like keeping servers behind a load balancer.</p>
+              <ul className="ed-checks">
+                {d.checks.map((c, i) => (
+                  <CheckRow key={i} c={c} onChange={(nc) => set({ checks: d.checks.map((x, j) => (j === i ? nc : x)) })} onRemove={() => set({ checks: d.checks.filter((_, j) => j !== i) })} />
+                ))}
+              </ul>
+              <select className="ed2-addcheck" aria-label="Add a design check" value="" onChange={(e) => { const p = CHECK_PRESETS[Number(e.target.value)]; if (p) set({ checks: [...d.checks, p.make()] }) }}>
+                <option value="">+ Add a design check…</option>
+                {CHECK_PRESETS.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}
+              </select>
+              {nav}
+            </div>
+          )}
+
+          {stage === 3 && (
+            <div className="ed2-stage">
+              <p>Run your reference answer for a simulated day against the targets and checks, and make sure the starting board does not already pass.</p>
+              <button className="btn btn-accent" disabled={!hasShape} onClick={run}>Test the reference answer</button>
+              {!hasShape && <p className="small muted">Capture at least one step of the reference answer to test or save.</p>}
+              {test && (
+                <div className={`ed2-result ${test.ok ? 'ok' : 'miss'}`} role="status">
+                  <b>{test.ok ? 'Ready to send: your answer passes and the starting board does not.' : 'Not ready yet: fix what is marked ✗.'}</b>
+                  <ul className="sum-checks ed-test">
+                    {test.lines.map((l) => <li key={l.label} className={l.ok ? 'ok' : 'miss'}><span aria-hidden>{l.ok ? '✓' : '✗'}</span>{l.label}<em className="muted small"> {l.detail}</em></li>)}
+                  </ul>
+                </div>
+              )}
+              <div className="ed2-share">
+                <button className="btn btn-accent" disabled={!hasShape || !d.title.trim()} onClick={() => save(true)}>Save and copy challenge link</button>
+                <button className="btn" disabled={!hasShape || !d.title.trim()} onClick={() => save(false)}>Save to my problems</button>
+                <button className="linkbtn small" disabled={!hasShape} onClick={() => {
+                  const spec = specFromDraft(d)
+                  const a = document.createElement('a')
+                  a.href = URL.createObjectURL(new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' }))
+                  a.download = `${spec.id}.challenge.json`
+                  a.click()
+                }}>Download JSON</button>
+              </div>
+              {nav}
+            </div>
+          )}
+        </section>
+
+        <aside className="ed2-side" aria-label="Preview">
+          <span className="small muted">What candidates see</span>
+          <div className={`pcard d-${d.difficulty}-edge ed2-preview`}>
+            <div className="pcard-top">
+              <span className={`diff d-${d.difficulty}`}>{d.difficulty}</span>
+              <span className="pcard-topic small muted">{d.topic || 'Custom'}</span>
+            </div>
+            <h3 className="pcard-title">{d.title.trim() || 'Untitled challenge'}</h3>
+            <p className="pcard-brief small">{d.brief.trim() || 'Your brief appears here.'}</p>
+            <div className="pcard-targets small">
+              <span>≤ {d.targets.p99} ms</span>
+              <span>{fmtPct(d.targets.availability, d.targets.availability >= 0.999 ? 2 : 1)}</span>
+              <span>{fmtMoney(d.targets.budget)}/mo</span>
+            </div>
           </div>
-        </div>
-
-        <div className="ed-col">
-          <h4>Targets</h4>
-          <label className="field"><span>p99 latency</span><span className="unit-input"><input type="number" min={1} value={d.targets.p99} onChange={(e) => setT({ p99: Number(e.target.value) })} /> ms or less</span></label>
-          <label className="field"><span>Availability</span><span className="unit-input"><input type="number" min={50} max={100} step={0.1} value={+(d.targets.availability * 100).toFixed(2)} onChange={(e) => setT({ availability: Number(e.target.value) / 100 })} /> % or more</span></label>
-          <label className="field"><span>Budget</span><span className="unit-input">$ <input type="number" min={0} value={d.targets.budget} onChange={(e) => setT({ budget: Number(e.target.value) })} /> a month</span></label>
-          <label className="field"><span>Queue delay</span><span className="unit-input"><input type="number" min={0} value={d.targets.backlogSec} onChange={(e) => setT({ backlogSec: Number(e.target.value) })} /> s (0 = none)</span></label>
-          <button className="linkbtn small" disabled={!hasShape} onClick={autoTargets}>Set targets from the reference answer</button>
-
-          <h4>Design checks</h4>
-          <ul className="ed-checks">
-            {d.checks.map((c, i) => (
-              <CheckRow key={i} c={c} onChange={(nc) => set({ checks: d.checks.map((x, j) => (j === i ? nc : x)) })} onRemove={() => set({ checks: d.checks.filter((_, j) => j !== i) })} />
-            ))}
+          {lastBoard && lastBoard.nodes.length > 0 && (
+            <div className="ed2-mini">
+              <span className="small muted">Your answer{d.steps.length ? `, step ${d.steps.length}` : ''}</span>
+              <MiniBoard nodes={lastBoard.nodes as Graph['nodes']} edges={lastBoard.edges as Graph['edges']} />
+            </div>
+          )}
+          <ul className="ed2-ready">
+            {ready.map((r) => <li key={r.label} className={r.ok ? 'ok' : ''}><span aria-hidden>{r.ok ? '✓' : '○'}</span>{r.label}</li>)}
           </ul>
-          <select aria-label="Add a design check" value="" onChange={(e) => { const p = CHECK_PRESETS[Number(e.target.value)]; if (p) set({ checks: [...d.checks, p.make()] }) }}>
-            <option value="">Add a design check…</option>
-            {CHECK_PRESETS.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}
-          </select>
-        </div>
-      </section>
-
-      <section className="ed-foot">
-        <div className="btnrow">
-          <button className="btn" disabled={!hasShape} onClick={run}>Test the reference answer</button>
-          <button className="btn" disabled={!hasShape || !d.title.trim()} onClick={() => save(false)}>Save to my problems</button>
-          <button className="btn btn-accent" disabled={!hasShape || !d.title.trim()} onClick={() => save(true)}>Save and copy challenge link</button>
-          <button className="linkbtn small" disabled={!hasShape} onClick={() => {
-            const spec = specFromDraft(d)
-            const a = document.createElement('a')
-            a.href = URL.createObjectURL(new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' }))
-            a.download = `${spec.id}.challenge.json`
-            a.click()
-          }}>Download JSON</button>
-        </div>
-        {!hasShape && <p className="small muted">Capture at least one step of the reference answer to test or save.</p>}
-        {test && (
-          <ul className="sum-checks ed-test">
-            {test.lines.map((l) => <li key={l.label} className={l.ok ? 'ok' : 'miss'}><span aria-hidden>{l.ok ? '✓' : '✗'}</span>{l.label}<em className="muted small"> {l.detail}</em></li>)}
-          </ul>
-        )}
-      </section>
+        </aside>
+      </div>
     </div>
   )
 }

@@ -1,10 +1,27 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.UsmanQasim/querystorm",
   "title": "Querystorm",
-  "description": "Simulate system designs: latency, availability, outages, scaling limits, cost, pros and cons, a flowchart and a live link to share.",
+  "description": "Simulate system designs: latency, outages, scaling limits, cost, pros and cons, live links.",
   "version": "1.0.0",
   "websiteUrl": "https://querystorm.vercel.app",
-  "repository": { "url": "https://github.com/UsmanQasim/Querystorm", "source": "github" },
-  "remotes": [{ "type": "streamable-http", "url": "https://querystorm.vercel.app/api/mcp" }]
+  "repository": {
+    "url": "https://github.com/UsmanQasim/Querystorm",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://querystorm.vercel.app/api/mcp"
+    }
+  ],
+  "icons": [
+    {
+      "src": "https://querystorm.vercel.app/pwa-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ]
 }

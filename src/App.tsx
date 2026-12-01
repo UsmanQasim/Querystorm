@@ -10,6 +10,7 @@ import { Dock, MetricsStrip } from './ui/Dock'
 import { QuickAdd } from './ui/QuickAdd'
 import { ResultView, SubmitDialog } from './ui/Bank'
 import { GradeDialog, MissionHud } from './ui/Challenge'
+import { ConnectAI } from './ui/ConnectAI'
 import { getLayout, useDrawer, useLayout } from './layout'
 import { Nav } from './ui/Nav'
 import { useRoute } from './route'
@@ -292,6 +293,7 @@ export default function App() {
         <HelpModal />
         <SubmitDialog />
         <GradeDialog />
+        <ConnectAI />
         <ResultView />
         <QuickAdd />
         <div className="toast-region" role="status" aria-live="polite" aria-atomic="true">

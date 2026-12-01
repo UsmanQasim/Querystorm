@@ -73,3 +73,14 @@ for (const theme of ['light', 'dark'] as const) {
     expect(await audit(page)).toEqual([])
   })
 }
+
+test('the Use with AI dialog is accessible', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openApp(page)
+  await page.getByRole('button', { name: /Use with AI|Connect Claude/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Use Querystorm with your AI' })).toBeVisible()
+  expect(await audit(page)).toEqual([])
+  await page.getByRole('tab', { name: 'Ask about this board' }).click()
+  await expect(page.getByRole('button', { name: 'Ask Claude' })).toBeVisible()
+  expect(await audit(page)).toEqual([])
+})

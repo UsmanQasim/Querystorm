@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { CATALOG, catVars } from '../sim/catalog'
 import { regionShort } from '../sim/regions'
 import { fmtMs, fmtNum, fmtPct, utilColor } from '../format'
@@ -18,6 +18,10 @@ function FlowNodeView({ id, data, selected, positionAbsoluteX }: NodeProps<SNode
   })
   const minX = useApp((s) => (s.intro.fresh ? s.nodes.reduce((m, n) => Math.min(m, n.position.x), Infinity) : 0))
   const introDelay = intro && minX !== Infinity ? Math.max(0, Math.round(((positionAbsoluteX - minX) / 300) * 90)) : 0
+  // React Flow measures where the connector dots are while the node is still
+  // sliding and scaling in, so lines would end where the dot was mid-animation.
+  // Measure again once the entrance has finished.
+  const updateInternals = useUpdateNodeInternals()
   const m = useSim((s) => s.result?.nodes[id])
   const failed = useApp((s) => s.chaos.failedNodes.includes(id) || (data.config.region !== 'global' && data.kind !== 'client' && s.chaos.failedRegions.includes(data.config.region)))
   const provider = useApp((s) => s.provider)
@@ -39,6 +43,7 @@ function FlowNodeView({ id, data, selected, positionAbsoluteX }: NodeProps<SNode
       data-kind={data.kind}
       className={`fnode ${intro} ${selected ? 'is-sel' : ''} ${linked === 'linked' ? 'is-linked' : ''} ${linked === 'dim' ? 'is-dim' : ''} ${failed ? 'is-failed' : ''} ${u > 1 && !failed ? 'is-hot' : ''}`}
       style={{ ...catVars(data.kind), ['--intro-delay' as string]: `${introDelay}ms` }}
+      onAnimationEnd={(e) => { if (e.target === e.currentTarget) updateInternals(id) }}
     >
       {!isClient && <Handle type="target" position={Position.Left} className="port port-in" />}
       <div className="fnode-head">

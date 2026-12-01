@@ -76,7 +76,7 @@ export function TextImport({ open, onClose }: { open: boolean; onClose: () => vo
           >Copy</button>
         </div>
         <p className="small muted">
-          <a href="https://github.com/UsmanQasim/Querystorm/blob/main/docs/AI.md#connect-it" target="_blank" rel="noreferrer">Setup for each assistant</a>
+          <button className="linkbtn" onClick={() => { onClose(); useApp.getState().setAiOpen(true) }}>Setup for each assistant</button>
           {' · '}
           <a href="/llms-full.txt" target="_blank" rel="noreferrer">Guide for AI assistants</a>
         </p>

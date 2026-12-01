@@ -15,6 +15,8 @@ Everything is free, with no account and no API key.
 
 The MCP server is remote, speaks Streamable HTTP and needs no authentication:
 
+[![Add to Cursor](https://img.shields.io/badge/Add_to-Cursor-000?logo=cursor)](https://cursor.com/en/install-mcp?name=querystorm&config=eyJ1cmwiOiJodHRwczovL3F1ZXJ5c3Rvcm0udmVyY2VsLmFwcC9hcGkvbWNwIn0%3D) [![Install in VS Code](https://img.shields.io/badge/Install_in-VS_Code-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=querystorm&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fquerystorm.vercel.app%2Fapi%2Fmcp%22%7D)
+
 ```
 https://querystorm.vercel.app/api/mcp
 ```
@@ -29,7 +31,7 @@ https://querystorm.vercel.app/api/mcp
 | ChatGPT | With developer mode on, add a connector with the URL above. For a custom GPT, add an Action and import `https://querystorm.vercel.app/openapi.json`. |
 | Clients that only run local (stdio) servers | `npx -y mcp-remote https://querystorm.vercel.app/api/mcp` as the command. |
 
-Menu names change between versions; if one has moved, look for "MCP", "connectors" or "tools" in the client's settings.
+In the app, the **Use with AI** button at the top has these steps with copy buttons and one-click installs for Cursor and VS Code. Menu names change between versions; if one has moved, look for "MCP", "connectors" or "tools" in the client's settings.
 
 ### Tools
 

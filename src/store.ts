@@ -12,7 +12,8 @@ import { findLimit, steadyState, type LimitReport } from './sim/analysis'
 import { TEMPLATES, findChallenge, setCustomChallenges, uid, type Graph } from './sim/scenarios'
 import { parseSpec, type ChallengeSpec } from './sim/spec'
 import { decodeLinkText, parseDesign } from './ai/dsl'
-import { LESSONS } from './learn'
+import { LESSONS, type Lesson } from './learn'
+import { buildGroups, partialBoard } from './buildUp'
 import { gradeChallenge, type Grade } from './grade'
 import { useRoute } from './route'
 import type { ResultPayload } from './share'
@@ -26,6 +27,16 @@ type Snap = { nodes: SNode[]; edges: SEdge[] }
 export type View = '2d' | '3d' | 'split' | 'map'
 export type NoteColor = 'yellow' | 'pink' | 'blue' | 'green'
 export type NNode = Node<{ text: string; color: NoteColor; [k: string]: unknown }, 'note'>
+/** A lesson step's board, the board before it, and the order to reveal its new parts. */
+export function stepBuild(l: Lesson, step: number) {
+  const b = l.steps[step]?.board
+  if (!b) return null
+  let prev: Graph | null = null
+  for (let i = step - 1; i >= 0 && !prev; i--) if (l.steps[i].board) prev = l.steps[i].board!()
+  const full = b()
+  return { prev, full, groups: buildGroups(prev, full) }
+}
+
 export interface PassRecord { at: number; cost: number; p99: number; stars?: number }
 export interface Interview { startedAt: number; minutes: number; notes: Record<string, string>; finishedAt: number | null; challengeId?: string | null }
 export type Selection = { type: 'node' | 'edge'; id: string } | null
@@ -118,12 +129,16 @@ interface AppState {
   setResultView: (r: ResultPayload | null) => void
   submitOpen: boolean
   setSubmitOpen: (o: boolean) => void
+  /** the "Use Querystorm with your AI" dialog */
+  aiOpen: boolean
+  setAiOpen: (o: boolean) => void
   /** the last "Check my design" result for the active challenge */
   grade: Grade | null
   grading: boolean
   checkDesign: () => void
   closeGrade: () => void
-  lesson: { id: string; step: number } | null
+  /** build: while a step's board is still being put together, how many of its reveals are shown */
+  lesson: { id: string; step: number; build?: { shown: number; total: number } | null } | null
   /** the board and chaos as a lesson step began, to show the learner what they changed */
   stepBase: { nodes: SNode[]; edges: SEdge[]; chaos: Chaos } | null
   /** what arrived with the last board load, for the entrance animations */
@@ -133,6 +148,8 @@ interface AppState {
   /** put the simulator's saved design back after a lesson borrowed the board */
   restoreLab: () => void
   startLesson: (id: string) => void
+  /** reveal the next (1) or previous (-1) part of the step's board */
+  lessonBuild: (dir: 1 | -1 | 'all') => void
   lessonTo: (step: number) => void
   exitLesson: () => void
   removeNote: (id: string) => void
@@ -262,6 +279,8 @@ export const useApp = create<AppState>((set, get) => ({
   setResultView: (r) => set({ resultView: r }),
   submitOpen: false,
   setSubmitOpen: (o) => set({ submitOpen: o }),
+  aiOpen: false,
+  setAiOpen: (o) => set({ aiOpen: o }),
   grade: null,
   grading: false,
   checkDesign: () => {
@@ -292,8 +311,11 @@ export const useApp = create<AppState>((set, get) => ({
     // the lesson borrows the canvas; the simulator's design stays saved and comes back after
     flushSave()
     set({ boardOwner: 'lesson' })
-    get().loadGraph(l.steps[0].board!(), { title: `Lesson: ${l.title}`, owner: 'lesson' })
-    set((s) => ({ lesson: { id, step: 0 }, bank: { ...s.bank, open: false }, view: '2d', playing: true, past: [], future: [] }))
+    const sb = stepBuild(l, 0)!
+    const title = `Lesson: ${l.title}`
+    get().loadGraph(sb.groups.length ? partialBoard(sb.prev, sb.full, sb.groups, 1) : sb.full, { title, owner: 'lesson' })
+    const build = sb.groups.length ? { shown: 1, total: sb.groups.length } : null
+    set((s) => ({ lesson: { id, step: 0, build }, bank: { ...s.bank, open: false }, view: '2d', playing: true, past: [], future: [] }))
     set((s) => ({ stepBase: { nodes: s.nodes, edges: s.edges, chaos: s.chaos } }))
   },
   lessonTo: (step) => {
@@ -301,9 +323,33 @@ export const useApp = create<AppState>((set, get) => ({
     const l = cur && LESSONS.find((x) => x.id === cur.id)
     if (!cur || !l) return
     const st = Math.max(0, Math.min(l.steps.length - 1, step))
-    const b = l.steps[st].board
-    if (b && st !== cur.step) get().loadGraph(b(), { title: `Lesson: ${l.title}`, keepDock: true, owner: 'lesson' })
-    set((s) => ({ lesson: { id: cur.id, step: st }, stepBase: st !== cur.step ? { nodes: s.nodes, edges: s.edges, chaos: s.chaos } : s.stepBase }))
+    if (st === cur.step) return
+    const title = `Lesson: ${l.title}`
+    let build: { shown: number; total: number } | null = null
+    const sb = l.steps[st].board ? stepBuild(l, st) : null
+    if (sb) {
+      // going forward builds the new board up; going back shows it whole
+      if (st > cur.step && sb.groups.length) {
+        get().loadGraph(partialBoard(sb.prev, sb.full, sb.groups, 1), { title, keepDock: true, owner: 'lesson' })
+        build = { shown: 1, total: sb.groups.length }
+      } else get().loadGraph(sb.full, { title, keepDock: true, owner: 'lesson' })
+    }
+    set((s) => ({ lesson: { id: cur.id, step: st, build }, stepBase: { nodes: s.nodes, edges: s.edges, chaos: s.chaos } }))
+  },
+  lessonBuild: (dir) => {
+    const cur = get().lesson
+    const l = cur && LESSONS.find((x) => x.id === cur.id)
+    const sb = l && stepBuild(l, cur.step)
+    if (!cur || !l || !sb || !cur.build) return
+    const shown = dir === 'all' ? cur.build.total : cur.build.shown + dir
+    if (shown < 1) {
+      if (cur.step > 0) get().lessonTo(cur.step - 1)
+      return
+    }
+    const title = `Lesson: ${l.title}`
+    const whole = shown >= cur.build.total
+    get().loadGraph(whole ? sb.full : partialBoard(sb.prev, sb.full, sb.groups, shown), { title, keepDock: true, owner: 'lesson' })
+    set((s) => ({ lesson: { ...cur, build: whole ? null : { shown, total: cur.build!.total } }, stepBase: { nodes: s.nodes, edges: s.edges, chaos: s.chaos } }))
   },
   exitLesson: () => set({ lesson: null }),
   nodes: [],

@@ -154,7 +154,10 @@ test('moving between case studies with different step counts does not crash', as
 test('skipping a lesson task does not mark the lesson complete', async ({ page }) => {
   await openApp(page, { hash: '#/learn/estimates' })
   const panel = page.locator('.step-panel')
+  // the first board builds up part by part; jump to the whole board
+  if (await panel.getByRole('button', { name: 'Show the whole board now' }).count()) await panel.getByRole('button', { name: 'Show the whole board now' }).click()
   await panel.getByRole('button', { name: /^Next/ }).click()
+  if (await panel.getByRole('button', { name: 'Show the whole board now' }).count()) await panel.getByRole('button', { name: 'Show the whole board now' }).click()
   await panel.getByRole('button', { name: 'Skip this step' }).click()
   await expect(panel).toContainText('Not finished yet')
   await expect(page.locator('.course-lesson.on')).not.toHaveClass(/done/)
@@ -165,8 +168,38 @@ test('a lesson checks the task live and moves on', async ({ page }) => {
   await expect(page.locator('.step-panel')).toBeVisible()
   await expect(page.locator('.react-flow__node').first()).toBeVisible()
   const before = await page.locator('.stepper').innerText()
-  await page.locator('.step-panel').getByRole('button', { name: /^(Next|Skip)/ }).first().click()
+  const panel = page.locator('.step-panel')
+  if (await panel.getByRole('button', { name: 'Show the whole board now' }).count()) await panel.getByRole('button', { name: 'Show the whole board now' }).click()
+  await panel.getByRole('button', { name: /^(Next|Skip)/ }).first().click()
   await expect(page.locator('.stepper')).not.toHaveText(before)
+})
+
+test('a lesson builds its first board up one part at a time', async ({ page }) => {
+  const errors = await openApp(page, { hash: '#/learn/replicas' })
+  const panel = page.locator('.step-panel')
+  await expect(panel).toContainText('Building')
+  await expect(page.locator('.react-flow__node')).toHaveCount(2)
+  await panel.getByRole('button', { name: 'Next: add Accounts API' }).click()
+  await expect(page.locator('.react-flow__node')).toHaveCount(3)
+  await expect(panel).toContainText('Takes requests from Load Balancer')
+  await panel.getByRole('button', { name: /Next: add Postgres/ }).click()
+  await expect(page.locator('.react-flow__node')).toHaveCount(4)
+  await expect(panel).toContainText('Too many reads for one database')
+  // the lines meet the connector dots once the parts have arrived
+  await page.waitForTimeout(1500)
+  const worst = await page.evaluate(() => {
+    let w = 0
+    for (const path of document.querySelectorAll<SVGPathElement>('.react-flow__edge path.react-flow__edge-path')) {
+      const m = path.getScreenCTM()!
+      const end = new DOMPoint(path.getPointAtLength(path.getTotalLength()).x, path.getPointAtLength(path.getTotalLength()).y).matrixTransform(m)
+      let best = 1e9
+      for (const h of document.querySelectorAll('.port-in')) { const r = h.getBoundingClientRect(); best = Math.min(best, Math.hypot(r.x + r.width / 2 - end.x, r.y + r.height / 2 - end.y)) }
+      w = Math.max(w, best)
+    }
+    return w
+  })
+  expect(worst).toBeLessThan(6)
+  expect(errors).toEqual([])
 })
 
 test('an interviewer saves a challenge from the board and a candidate opens its link', async ({ page, context }) => {
@@ -177,8 +210,11 @@ test('an interviewer saves a challenge from the board and a candidate opens its 
   await page.getByRole('navigation', { name: 'Library sections' }).getByRole('link', { name: 'Create a challenge' }).click()
   const dlg = page.locator('.library')
   await dlg.getByPlaceholder('Design a URL shortener').fill('Team wiki')
+  await dlg.getByRole('button', { name: 'Next: Reference answer' }).click()
   await dlg.getByRole('button', { name: /Capture the board as step 1/ }).click()
+  await dlg.getByRole('button', { name: 'Next: Targets and checks' }).click()
   await dlg.getByRole('button', { name: 'Set targets from the reference answer' }).click()
+  await dlg.getByRole('button', { name: 'Next: Test and share' }).click()
   await dlg.getByRole('button', { name: 'Test the reference answer' }).click()
   await expect(dlg.locator('.ed-test')).toContainText('p99 latency')
   await dlg.getByRole('button', { name: 'Save to my problems' }).click()
@@ -208,5 +244,21 @@ test('a challenge shows live targets and grades the design with stars', async ({
   await dlg.getByRole('button', { name: 'Watch the solution' }).click()
   await expect(dlg).toBeHidden()
   await expect(page.locator('.mission')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('Use with AI offers one-click installs and a ready message about the board', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const errors = await openApp(page)
+  await page.getByRole('button', { name: /Use with AI|Connect Claude/ }).click()
+  const dlg = page.getByRole('dialog', { name: 'Use Querystorm with your AI' })
+  await expect(dlg).toContainText('https://querystorm.vercel.app/api/mcp')
+  expect(await dlg.getByRole('link', { name: 'Add to Cursor' }).getAttribute('href')).toMatch(/^cursor:\/\/anysphere\.cursor-deeplink\/mcp\/install\?name=querystorm&config=/)
+  expect(await dlg.getByRole('link', { name: 'Add to VS Code' }).getAttribute('href')).toMatch(/^vscode:mcp\/install\?/)
+  await dlg.getByRole('tab', { name: 'Ask about this board' }).click()
+  await dlg.getByRole('button', { name: 'Copy the message' }).click()
+  const msg = await page.evaluate(() => navigator.clipboard.readText())
+  expect(msg).toContain('pros and cons')
+  expect(msg).toMatch(/#d=/)
   expect(errors).toEqual([])
 })

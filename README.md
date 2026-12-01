@@ -31,7 +31,7 @@ Most system design practice is reading. You draw boxes, you say "add a cache", a
 - **See the bill**: per-component monthly cost with tiered data transfer, and a cost tab that finds reserved, spot, ARM and billing-model savings.
 - **Read how real systems work**: 23 case studies (Netflix, Amazon Prime Day, Discord, Instagram, Figma, Dropbox, Uber, WhatsApp, Slack, Stripe, Shopify, Cloudflare, LinkedIn, Meta, Twitter, YouTube, Google Spanner, GitHub, Airbnb, Notion, Pinterest, Lyft, Zoom), each explained in plain words from the company's own engineering posts, with the key numbers, every source linked, and a board you can run.
 - **Practise** 115 problems, from a pastebin to a bank ledger, each with targets, design checks and a step-by-step reference solution. Live meters show where you stand while you build; *Check my design* grades you with up to three stars (meet the targets, survive a zone outage, handle twice the traffic), compares you with the reference answer and lists the trade-offs you made.
-- **Learn** one idea at a time: a course of 24 lessons in six modules, from following one request to building a URL shortener and a photo-sharing app end to end. Topics include latency, capacity estimates, scaling up vs out, caching, read replicas, sharding, search indexes, consistency, zone and region outages, slow dependencies, retries, rate limits, queues, pub/sub, streams, CDNs, serverless and cost. Each lesson has a broken system to fix and live checks, steps animate in, and the board can be viewed in 3D.
+- **Learn** one idea at a time: a course of 24 lessons in six modules, from following one request to building a URL shortener and a photo-sharing app end to end. Topics include latency, capacity estimates, scaling up vs out, caching, read replicas, sharding, search indexes, consistency, zone and region outages, slow dependencies, retries, rate limits, queues, pub/sub, streams, CDNs, serverless and cost. Each board is built up a part or two at a time with a note on what each part is and why it is there, each lesson has a broken system to fix with live checks, and the board can be viewed in 3D.
 - **Interview** with it: write your own challenge from a board, send it as a link, and get the candidate's design, scores and notes back as a link. No accounts, no server.
 
 ## Screenshots
@@ -77,6 +77,8 @@ api -> postgres [writes]
 
 **MCP server** (Claude, ChatGPT, Cursor, VS Code, Windsurf and any other MCP client), free with no key:
 
+[![Add to Cursor](https://img.shields.io/badge/Add_to-Cursor-000?logo=cursor)](https://cursor.com/en/install-mcp?name=querystorm&config=eyJ1cmwiOiJodHRwczovL3F1ZXJ5c3Rvcm0udmVyY2VsLmFwcC9hcGkvbWNwIn0%3D) [![Install in VS Code](https://img.shields.io/badge/Install_in-VS_Code-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=querystorm&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fquerystorm.vercel.app%2Fapi%2Fmcp%22%7D)
+
 ```json
 { "mcpServers": { "querystorm": { "url": "https://querystorm.vercel.app/api/mcp" } } }
 ```
@@ -89,7 +91,7 @@ Tools: `simulate_design`, `compare_designs`, `design_language`, `example_designs
 
 **A plain link**, for assistants with no tools: [`querystorm.vercel.app/#d=users+->+lb+->+api+->+redis+->+postgres`](https://querystorm.vercel.app/#d=users+->+lb+->+api+->+redis+->+postgres)
 
-In the app, *File → Copy as text for AI* and *Copy as flowchart* go the other way. Setup for each client, the syntax and examples are in [docs/AI.md](docs/AI.md) and [llms-full.txt](public/llms-full.txt).
+In the app, the **Use with AI** button sets up any of these in a click or two, or opens Claude or ChatGPT with the current board already in the message. *File → Copy as text for AI* and *Copy as flowchart* go the other way. Setup for each client, the syntax and examples are in [docs/AI.md](docs/AI.md) and [llms-full.txt](public/llms-full.txt).
 
 ## Run it
 

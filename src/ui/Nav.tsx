@@ -20,6 +20,7 @@ export function Nav() {
   const theme = useApp((s) => s.theme)
   const toggleTheme = useApp((s) => s.toggleTheme)
   const setHelp = useApp((s) => s.setHelp)
+  const setAiOpen = useApp((s) => s.setAiOpen)
   return (
     <nav className="nav" aria-label="Main">
       <a className="brand" href="#/lab" aria-label="Querystorm: open the simulator" onClick={(e) => { e.preventDefault(); go({ page: 'lab' }) }}>
@@ -49,6 +50,10 @@ export function Nav() {
         ))}
       </div>
       <div className="nav-tools">
+        <button className="tbtn nav-ai" onClick={() => setAiOpen(true)} title="Connect Claude, ChatGPT, Cursor or VS Code to Querystorm, or ask an AI about this board">
+          <Ico d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3ZM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15ZM5 15l.6 1.4L7 17l-1.4.6L5 19l-.6-1.4L3 17l1.4-.6L5 15Z" />
+          <span>Use with AI</span>
+        </button>
         <button className="tbtn" onClick={toggleTheme} aria-label={theme === 'light' ? 'Switch to night mode' : 'Switch to day mode'} title={theme === 'light' ? 'Night mode' : 'Day mode'}>
           {theme === 'light' ? <Ico d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /> : <Ico d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" />}
         </button>
